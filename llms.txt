@@ -1,0 +1,27 @@
+# Cellular Weight-Space Programming · Letter Recognition
+
+> Live, in-browser demos of Cellular Weight-Space Programming: scale-free letter recognition by a neural cellular automaton. Every ink pixel is a cell running the same tiny neural network and seeing only its eight neighbours; there is no global view, and the cells read the 26 capital English letters, any number of them on one sheet at once. Its weights (2,723 non-zero weights of 339,593 numbers) were programmed directly by an AI agent (Claude Fable 5.2 (Anthropic), in Claude Code), with no training and no gradient descent. By Arash Moaddel.
+
+Cellular Weight-Space Programming is a term introduced by Arash Moaddel and colleagues (ibiLAB, 2026): writing the weights of a neural cellular automaton directly in weight space, by an AI agent and with no training, no data and no gradient descent, so that a grid of identical cells, each running the same small network on its own neighbourhood, computes a chosen algorithm.
+
+Everything on this site runs in the browser, computed from the published weights. The write-up is the article below; the code is on GitHub.
+
+## Article
+
+- [Scale-Free Letter Recognition: Every Pixel Is a Tiny Neural Network, No Global View, No Training](https://comp-minds-research.onrender.com/letters/letters.html): the full write-up, with results, figures and citation (comp-minds research, 2026-12-19)
+- [How one step runs](https://comp-minds-research.onrender.com/letters/how-it-runs.html): what one cell computes, the three passes of a step, and one run seen through three registers
+
+## Demos
+
+- [Read a letter · Cellular Weight-Space Programming](https://cellular-wsp-letter-recognition.onrender.com/letters/)
+- [Many letters at once · Cellular Weight-Space Programming](https://cellular-wsp-letter-recognition.onrender.com/many-letters/)
+- [Letters · inside one cell](https://cellular-wsp-letter-recognition.onrender.com/viz/)
+
+## Code
+
+- [github.com/arashmh/Cellular-WSP-Letter-Recognition](https://github.com/arashmh/Cellular-WSP-Letter-Recognition): source of every demo and the weight files
+
+## Optional
+
+- [comp-minds research](https://comp-minds-research.onrender.com/): all articles by Arash Moaddel
+- [Arash Moaddel on LinkedIn](https://www.linkedin.com/in/arashdelta)

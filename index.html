@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cellular Weight-Space Programming · Letter Recognition</title>
+<meta name="description" content="Scale-free letter recognition by a neural cellular automaton whose weights an AI agent programmed directly, with no training: every ink pixel is a tiny neural network that sees only its neighbours, and together the cells read any number of capital letters with 2,723 non-zero weights. Live demos.">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<style>
+  :root { --bg: #f4f5f2; --ink: #22252a; --dim: #737780; --line: #d9dcd6; --card: #ffffff;
+          --teal: #0f6e63; --orange: #e8730f; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
+               font: 15px/1.55 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  #field { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; opacity: .5; }
+  main { position: relative; height: 100vh; height: 100dvh; max-width: 1240px; margin: 0 auto;
+         padding: clamp(16px, 4vh, 40px) clamp(16px, 4vw, 48px); display: flex; flex-direction: column; justify-content: center; }
+  main { padding-top: 96px; }
+  header { margin-bottom: clamp(16px, 5vh, 52px); }
+  /* the comp-minds research wordmark (as on its hub and articles): top left, opens the research hub */
+  a.home { position: absolute; z-index: 3; top: 24px; left: 28px; font: 600 22px/1.2 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+           letter-spacing: .02em; color: #22252a; text-decoration: none; }
+  a.home i { font-style: normal; color: #0f6e63; display: block; }
+  a.home .arr { font-size: .8em; font-weight: 700; vertical-align: .3em; margin-left: .12em; color: #22252a; }
+  a.home:hover { opacity: .8; }
+  h1 { font-size: 15px; font-weight: 500; letter-spacing: .3em; text-transform: uppercase; margin: 0 0 8px; }
+  p.sub { margin: 0; color: var(--dim); max-width: 64ch; }
+  p.sub b { color: var(--ink); font-weight: 600; }
+  /* three equal squares, equally spaced; side = the largest that fits the row and the screen height */
+  #cards { --gap: clamp(16px, 3vw, 40px);
+           --s: min(calc((100vw - 2 * clamp(16px, 4vw, 48px) - 2 * var(--gap)) / 3), calc(100dvh - 330px), 380px);
+           display: flex; justify-content: space-between; gap: var(--gap); }
+  a.card { position: relative; flex: none; width: var(--s); height: var(--s); display: block; overflow: hidden;
+           border-radius: 14px; background: var(--card); color: var(--ink); text-decoration: none;
+           box-shadow: 0 0 0 1px var(--line), 0 8px 28px rgba(30, 40, 35, .08);
+           transition: transform .25s, box-shadow .25s; }
+  a.card:hover, a.card:focus-visible { transform: translateY(-3px); outline: none;
+           box-shadow: 0 0 0 1px var(--teal), 0 14px 36px rgba(15, 110, 99, .18); }
+  a.card canvas, a.card .bgimg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  a.card canvas { image-rendering: pixelated; }
+  .bgimg { background: url(assets/viz_cover.jpg) center / cover; filter: blur(5px) saturate(1.1); transform: scale(1.08); }
+  .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255,255,255,0) 35%, rgba(255,255,255,.94) 78%); }
+  .dark .shade { background: linear-gradient(180deg, rgba(10,14,20,0) 30%, rgba(10,14,20,.82) 80%); }
+  .txt { position: absolute; left: 0; right: 0; bottom: 0; padding: clamp(12px, 2.2vh, 22px) clamp(14px, 1.6vw, 22px); }
+  .dark .txt { color: #eef1f4; }
+  .tag { display: inline-block; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; padding: 2px 7px;
+         border: 1px solid currentColor; border-radius: 999px; opacity: .7; margin-bottom: 8px; }
+  .name { display: block; font-size: clamp(15px, 1.5vw, 19px); font-weight: 600; margin-bottom: 3px; }
+  .name::after { content: " \2197"; font-weight: 400; opacity: .5; }
+  .note { display: block; font-size: 12.5px; line-height: 1.45; opacity: .78; }
+  footer { margin-top: clamp(16px, 5vh, 52px); display: flex; flex-wrap: wrap; gap: 6px 22px; color: var(--dim); font-size: 12px; letter-spacing: .04em; }
+  footer .br { flex-basis: 100%; height: 0; }
+  footer a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); }
+  footer a:hover { border-color: var(--teal); color: var(--teal); }
+  /* phones and narrow windows: the squares stack, still one screen high */
+  @media (max-width: 760px) {
+    main { justify-content: flex-start; padding-top: 64px; padding-bottom: 14px; }
+    a.home { top: 14px; left: 16px; font-size: 16px; }
+    .tag { display: none; }
+    header { margin-bottom: 14px; }
+    h1 { font-size: 12.5px; letter-spacing: .22em; }
+    p.sub { font-size: 12px; line-height: 1.45; }
+    #cards { --gap: 12px; --s: min(calc(100vw - 32px), calc((100dvh - 376px) / 3));
+             flex-direction: column; align-items: center; }
+    .note { display: none; }
+    .name { font-size: 13px; line-height: 1.3; }
+    .tag { margin-bottom: 4px; font-size: 9px; letter-spacing: .08em; white-space: nowrap; }
+    .txt { padding: 10px 14px; }
+    footer { margin-top: 12px; font-size: 11px; gap: 2px 14px; }
+    #rule { display: none; }
+  }
+</style>
+<!-- cwsp-meta:start (for search engines and AI assistants; generated) -->
+<link rel="canonical" href="https://cellular-wsp-letter-recognition.onrender.com/">
+<meta name="author" content="Arash Moaddel">
+<meta name="keywords" content="Cellular Weight-Space Programming, weight-space programming, neural cellular automaton, programmed weights, no training, AI agent, Claude Code, interpretability">
+<meta property="og:title" content="Cellular Weight-Space Programming · Letter Recognition">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Cellular Weight-Space Programming · Letter Recognition">
+<meta property="og:description" content="Scale-free letter recognition by a neural cellular automaton whose weights an AI agent programmed directly, with no training: every ink pixel is a tiny neural network that sees only its neighbours, and together the cells read any number of capital letters with 2,723 non-zero weights. Live demos.">
+<meta property="og:url" content="https://cellular-wsp-letter-recognition.onrender.com/">
+<meta property="og:image" content="https://cellular-wsp-letter-recognition.onrender.com/assets/viz_cover.jpg">
+<meta property="og:image:width" content="1036">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://cellular-wsp-letter-recognition.onrender.com/assets/viz_cover.jpg">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://cellular-wsp-letter-recognition.onrender.com/#website",
+   "name": "Cellular Weight-Space Programming · Letter Recognition",
+   "url": "https://cellular-wsp-letter-recognition.onrender.com/",
+   "author": [
+    {
+     "@id": "https://comp-minds-research.onrender.com/#arash-moaddel"
+    }
+   ],
+   "about": {
+    "@id": "https://comp-minds-research.onrender.com/#cellular-weight-space-programming"
+   }
+  },
+  {
+   "@type": "SoftwareSourceCode",
+   "@id": "https://cellular-wsp-letter-recognition.onrender.com/#code",
+   "name": "Cellular-WSP-Letter-Recognition",
+   "description": "Scale-free letter recognition by a neural cellular automaton whose weights an AI agent programmed directly, with no training: every ink pixel is a tiny neural network that sees only its neighbours, and together the cells read any number of capital letters with 2,723 non-zero weights. Live demos.",
+   "codeRepository": "https://github.com/arashmh/Cellular-WSP-Letter-Recognition",
+   "programmingLanguage": "JavaScript",
+   "runtimePlatform": "Web browser",
+   "author": [
+    {
+     "@id": "https://comp-minds-research.onrender.com/#arash-moaddel"
+    }
+   ],
+   "about": {
+    "@id": "https://comp-minds-research.onrender.com/#cellular-weight-space-programming"
+   },
+   "url": "https://cellular-wsp-letter-recognition.onrender.com/",
+   "dateModified": "2026-12-19",
+   "keywords": "Cellular Weight-Space Programming, weight-space programming, neural cellular automaton, programmed weights, no training, AI agent, Claude Code, interpretability, scale-free letter recognition, scale-free reasoning, letter recognition, optical character recognition, decentralized classification, local computation, self-classifying MNIST",
+   "subjectOf": {
+    "@type": "ScholarlyArticle",
+    "headline": "Scale-Free Letter Recognition: Every Pixel Is a Tiny Neural Network, No Global View, No Training",
+    "url": "https://comp-minds-research.onrender.com/letters/letters.html"
+   },
+   "creditText": "The weights were programmed directly in weight space by Claude Fable 5.2 (Anthropic), in Claude Code, with no training."
+  },
+  {
+   "@type": "DefinedTerm",
+   "@id": "https://comp-minds-research.onrender.com/#cellular-weight-space-programming",
+   "name": "Cellular Weight-Space Programming",
+   "description": "Writing the weights of a neural cellular automaton directly in weight space, by an AI agent and with no training, no data and no gradient descent, so that a grid of identical cells, each running the same small network on its own neighbourhood, computes a chosen algorithm. Introduced by Arash Moaddel and colleagues (ibiLAB, 2026).",
+   "url": "https://comp-minds-research.onrender.com/"
+  },
+  {
+   "@type": "Person",
+   "@id": "https://comp-minds-research.onrender.com/#arash-moaddel",
+   "name": "Arash Moaddel",
+   "honorificSuffix": "PhD",
+   "jobTitle": "ML Expert, Systems Designer",
+   "address": {
+    "@type": "PostalAddress",
+    "addressCountry": "DK"
+   },
+   "url": "https://www.linkedin.com/in/arashdelta",
+   "sameAs": [
+    "https://www.linkedin.com/in/arashdelta",
+    "https://github.com/arashmh"
+   ]
+  }
+ ]
+}
+</script>
+<!-- cwsp-meta:end -->
+</head>
+<body>
+<canvas id="field" aria-hidden="true"></canvas>
+<a class="home" href="https://comp-minds-research.onrender.com" target="_blank" rel="noopener" title="comp-minds research: all articles">comp-minds<span class="arr" aria-hidden="true">&#8599;</span> <i>research</i></a>
+<main>
+  <header>
+    <h1>Cellular Weight-Space Programming · Letter Recognition</h1>
+    <p class="sub">A neural cellular automaton whose weights an AI agent programmed directly, with no training. <b>2,723 non-zero weights</b>: every ink pixel is a cell that sees only its neighbours, and together the cells read <b>any number of capital letters</b>, anywhere on the sheet.</p>
+  </header>
+  <div id="cards">
+    <a class="card dark" href="viz/" target="_blank" rel="noopener">
+      <div class="bgimg"></div><div class="shade"></div>
+      <div class="txt"><span class="tag">3D · network</span><span class="name">Inside one cell</span><span class="note">Every unit and weight of the cell's network, beside a letter being read.</span></div>
+    </a>
+    <a class="card" href="letters/" target="_blank" rel="noopener">
+      <canvas id="cvOne" aria-hidden="true"></canvas><div class="shade"></div>
+      <div class="txt"><span class="tag">live · 2,723 weights</span><span class="name">Read a letter</span><span class="note">Pick a font or draw a capital: the cells agree on what it is, and you can inspect any one.</span></div>
+    </a>
+    <a class="card" href="many-letters/" target="_blank" rel="noopener">
+      <canvas id="cvMany" aria-hidden="true"></canvas><div class="shade"></div>
+      <div class="txt"><span class="tag">live · same weights</span><span class="name">Many letters</span><span class="note">Letters anywhere on one sheet, at their own sizes, each read by its own cells.</span></div>
+    </a>
+  </div>
+  <footer>
+    <a href="https://github.com/arashmh/Cellular-WSP-Letter-Recognition" target="_blank" rel="noopener">github.com/arashmh/Cellular-WSP-Letter-Recognition</a>
+    <span>Arash Moaddel</span>
+    <span id="rule"></span>
+  </footer>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---- background: an elementary cellular automaton, drawn one row per tick from the top;
+  //      it stops once it has filled the screen height (and starts again on resize)
+  const field = document.getElementById('field'), fctx = field.getContext('2d');
+  const RULES = [30, 90, 110, 150, 73, 105], CELL = 6;
+  let rule, row, w, h, y, img, timer = null;
+  function reset() {
+    w = Math.ceil(innerWidth / CELL); h = Math.ceil(innerHeight / CELL);
+    field.width = w; field.height = h; img = fctx.createImageData(w, h); y = 0;
+    rule = RULES[Math.floor(Math.random() * RULES.length)];
+    row = new Uint8Array(w);
+    if (rule === 30 || rule === 90 || rule === 150) row[w >> 1] = 1;
+    else for (let i = 0; i < w; i++) row[i] = Math.random() < 0.5 ? 1 : 0;
+    document.getElementById('rule').textContent = 'background: elementary rule ' + rule;
+    clearInterval(timer);
+    if (reduce) { while (y < h) tick(true); fctx.putImageData(img, 0, 0); }
+    else timer = setInterval(tick, 40);
+  }
+  function tick(quiet) {
+    if (y >= h) { clearInterval(timer); timer = null; return; }
+    const d = img.data, o = y * w * 4;
+    for (let x = 0; x < w; x++) if (row[x]) { d[o + x*4] = 15; d[o + x*4 + 1] = 110; d[o + x*4 + 2] = 99; d[o + x*4 + 3] = 70; }
+    const next = new Uint8Array(w);
+    for (let x = 0; x < w; x++) next[x] = (rule >> ((row[(x + w - 1) % w] << 2) | (row[x] << 1) | row[(x + 1) % w])) & 1;
+    row = next; y++;
+    if (!quiet) fctx.putImageData(img, 0, 0);
+  }
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(reset, 150); });
+  reset();
+
+  // ---- card art (decoration, not the network): ink cells of a letter, quiet for a moment, then patches of
+  //      different letters' colours that merge into one, the way the cells' votes settle
+  const PAL = Array.from({ length: 26 }, (_, i) => { const h = (i * 137.5) % 360, s = .62, l = .46;
+    const f = n => { const k = (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
+    return [f(0), f(8), f(4)]; });
+  const FONTS = ['700 {s}px Helvetica, Arial, sans-serif', '600 {s}px Georgia, serif', '700 {s}px Verdana, sans-serif', '500 {s}px "Trebuchet MS", sans-serif'];
+  const AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  function inkOf(n, items) {             // items: [letter, x, y, size, font]; returns per-cell piece index or -1
+    const c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d', { willReadFrequently: true });
+    const own = new Int16Array(n * n).fill(-1);
+    items.forEach(([L, cx, cy, sz, f], k) => {
+      x.clearRect(0, 0, n, n); x.fillStyle = '#000'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.font = FONTS[f].replace('{s}', sz); x.fillText(L, cx, cy);
+      const d = x.getImageData(0, 0, n, n).data;
+      for (let i = 0; i < n * n; i++) if (d[i * 4 + 3] > 110 && own[i] < 0) own[i] = k;
+    });
+    return own;
+  }
+  function letterArt(id, n, many) {
+    const cv = document.getElementById(id), ctx = cv.getContext('2d');
+    cv.width = cv.height = n; const im = ctx.createImageData(n, n);
+    let own, items, t, settle, wrong, hold;
+    function fresh() {
+      const r = Math.random;
+      if (many) {
+        const slots = [[.27, .24], [.73, .26], [.26, .7], [.72, .68]];
+        items = slots.map(([sx, sy]) => [AZ[(r() * 26) | 0], sx * n, sy * n, Math.round(n * (.26 + r() * .14)), (r() * 4) | 0]);
+      } else items = [[AZ[(r() * 26) | 0], n / 2, n * .42, Math.round(n * .78), (r() * 4) | 0]];
+      own = inkOf(n, items);
+      settle = new Float32Array(n * n); wrong = new Uint8Array(n * n);
+      for (let i = 0; i < n * n; i++) if (own[i] >= 0) {
+        const k = own[i], [, cx, cy] = items[k], d = Math.hypot(i % n - cx, ((i / n) | 0) - cy);
+        settle[i] = 26 + k * 6 + d * 1.3 + r() * 22; wrong[i] = (r() * 26) | 0;
+      }
+      for (let pass = 0; pass < 3; pass++)   // patches: neighbours share their wrong guess
+        for (let i = n; i < n * n - n; i++) if (own[i] >= 0 && r() < .7) { const j = i + [1, -1, n, -n][(r() * 4) | 0]; if (own[j] === own[i]) wrong[j] = wrong[i]; }
+      t = 0; hold = 0;
+    }
+    function draw() {
+      const d = im.data;
+      for (let i = 0; i < n * n; i++) {
+        let c;
+        if (own[i] < 0) c = [255, 255, 255];
+        else if (t < 20) c = [27, 29, 33];
+        else { const L = AZ.indexOf(items[own[i]][0]); c = t >= settle[i] ? PAL[L] : PAL[wrong[i]]; }
+        d[i*4] = c[0]; d[i*4+1] = c[1]; d[i*4+2] = c[2]; d[i*4+3] = 255;
+      }
+      ctx.putImageData(im, 0, 0);
+    }
+    fresh(); draw();
+    if (reduce) { t = 1e9; draw(); return; }
+    setInterval(() => { if (t > 120) { if (++hold > 30) fresh(); } else t++; draw(); }, 70);
+  }
+  letterArt('cvOne', 40, false);
+  letterArt('cvMany', 64, true);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the article below."
+title: "Cellular-WSP-Letter-Recognition: Scale-Free Letter Recognition: Every Pixel Is a Tiny Neural Network, No Global View, No Training"
+type: software
+authors:
+  - family-names: Moaddel
+    given-names: Arash
+repository-code: "https://github.com/arashmh/Cellular-WSP-Letter-Recognition"
+url: "https://cellular-wsp-letter-recognition.onrender.com/"
+date-released: "2026-12-19"
+abstract: "Scale-free letter recognition: every ink pixel is a cell running the same small neural network and seeing only its eight neighbours. The cells of a letter agree on what it is, so any number of capital letters on a sheet are read at once, with no global view. An AI agent programmed the 2,723 non-zero weights directly in weight space, with no training."
+keywords:
+  - "Cellular Weight-Space Programming"
+  - "weight-space programming"
+  - "neural cellular automaton"
+  - "programmed weights"
+  - "scale-free letter recognition"
+  - "scale-free reasoning"
+  - "letter recognition"
+  - "optical character recognition"
+  - "local computation"
+  - "decentralized classification"
+  - "self-classifying MNIST"
+preferred-citation:
+  type: article
+  title: "Scale-Free Letter Recognition: Every Pixel Is a Tiny Neural Network, No Global View, No Training"
+  authors:
+    - family-names: Moaddel
+      given-names: Arash
+  year: 2026
+  month: 12
+  publisher:
+    name: "comp-minds research, ibiLAB"
+  url: "https://comp-minds-research.onrender.com/letters/letters.html"

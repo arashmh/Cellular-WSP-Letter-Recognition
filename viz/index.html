@@ -1,0 +1,2077 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Letters · inside one cell</title>
+<style>
+  :root { --bg: #0c0d0f; --ink: #d9d6cf; --dim: #6f6d68; --line: #25272b; --panel: rgba(12,13,15,.88);
+          --pos: #d9a25f; --neg: #5f9fd9; --wb: #39e6b0; --src: #ff5ea8; --raise: #1a1c20; --box: #141619; --lblbg: rgba(12,13,15,.88); --sub: #a9a6a0; --sub2: #8d8a84; --opq: rgba(14,15,18,0.96); }
+  html.light { --bg: #f6f4ef; --ink: #1d1d1b; --dim: #6b6862; --line: #d8d4cc; --panel: rgba(246,244,239,.93);
+          --pos: #b8660b; --neg: #1f5fa8; --wb: #0a9e74; --src: #c8106a; --raise: #e9e5dc; --box: #ebe7de; --lblbg: rgba(246,244,239,.9); --sub: #55524c; --sub2: #6b6862; --opq: rgba(250,248,243,0.97); }
+  #labelsBack { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  #stage { z-index: 1; }
+  #labels { z-index: 2; }
+  #fullView { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 6; display: none; background: var(--panel); border: 1px solid var(--ink); border-radius: 4px; padding: 4px 12px; }
+  #fullView.on { display: block; }
+  #themeBtn { margin-left: 12px; padding: 1px 7px; pointer-events: auto; }
+  #hov .w3 { margin-top: 3px; } #hov .w3 i, #info .w3 i { font-style: normal; color: var(--dim); }
+  #info .w3 { margin: 4px 0 6px; line-height: 1.45; } #info .w3 div { margin-bottom: 3px; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
+               font: 12px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  #stage { position: fixed; inset: 0; }
+  #stage canvas { display: block; outline: none; }
+  #labels { position: fixed; inset: 0; pointer-events: none; }
+  button, select { font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); padding: 3px 8px;
+                   cursor: pointer; border-radius: 0; }
+  button:hover, select:hover { border-color: var(--dim); }
+  button.on { border-color: var(--ink); background: var(--raise); }
+  select { background: var(--bg); width: 100%; }
+  h1 { font-size: 12px; font-weight: 400; letter-spacing: .32em; text-transform: uppercase; margin: 0; display: inline; }
+  h2 { font-size: 10px; font-weight: 400; letter-spacing: .22em; text-transform: uppercase; color: var(--dim); margin: 14px 0 6px; }
+  a { color: var(--dim); text-decoration: none; } a:hover { color: var(--ink); }
+  header { position: fixed; top: 14px; left: 18px; right: 360px; z-index: 3; pointer-events: none; }
+  header > * { pointer-events: auto; }
+  header .demo { margin-left: 18px; font-size: 11px; letter-spacing: .08em; }
+  header p { margin: 4px 0 0; color: var(--dim); font-size: 11px; }
+  .panel { position: fixed; z-index: 3; background: var(--panel); border: 1px solid var(--line); padding: 4px 12px 12px; }
+  #left { top: 62px; left: 18px; bottom: 12px; width: 236px; overflow-y: auto; transition: transform .3s ease; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  #left::-webkit-scrollbar { width: 6px; } #left::-webkit-scrollbar-thumb { background: var(--line); }
+  #info { background: var(--opq); box-shadow: 0 4px 14px rgba(0,0,0,.28); line-height: 1.45; }
+  #info .w3 > div { margin-bottom: 6px; } #hov .w3 > div { margin-top: 6px; }
+  #hov .w3 i, #info .w3 i { display: block; font-weight: 600; color: var(--ink) !important; }
+  #hov > .v { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+  #info { top: 14px; right: 14px; width: 330px; max-height: calc(100vh - 150px); overflow-y: auto; font-size: 11px; }
+  #info { padding-top: 4px; transition: width .3s ease; } #info.min { width: 120px; overflow: hidden; }
+  #infoHead { cursor: pointer; color: var(--dim); letter-spacing: .18em; text-transform: uppercase; font-size: 10px; padding: 2px 0 4px; }
+  #infoBody { transition: max-height .3s ease, opacity .3s ease; max-height: 80vh; } #info.min #infoBody { max-height: 0; opacity: 0; overflow: hidden; }
+  #info .k { color: var(--dim); } #info table { border-collapse: collapse; width: 100%; }
+  #info td { padding: 0 4px 0 0; white-space: nowrap; } #info td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  #info .f { color: var(--ink); background: var(--box); padding: 4px 6px; margin: 4px 0; word-break: break-word; }
+  #info .x { float: right; cursor: pointer; color: var(--dim); }
+  .tools { display: flex; gap: 4px; flex-wrap: wrap; }
+  #letters { display: grid; grid-template-columns: repeat(9, 1fr); gap: 2px; }
+  #letters button { padding: 2px 0; font-weight: 600; }
+  #verdict { display: flex; align-items: baseline; gap: 10px; }
+  #verdict b { font-size: 30px; font-weight: 400; min-width: 24px; }
+  #verdict span { color: var(--dim); font-size: 11px; }
+  #tours button { display: block; width: 100%; text-align: left; margin-bottom: 3px; }
+  .legend { color: var(--dim); font-size: 10.5px; line-height: 1.55; }
+  .sw { display: inline-block; width: 18px; height: 8px; margin-right: 6px; vertical-align: 0; }
+  .ramp { display: inline-block; width: 60px; height: 8px; margin: 0 4px; vertical-align: 0;
+          background: linear-gradient(90deg, var(--neg), var(--line) 50%, #b48ead); }
+  #bar { position: fixed; left: 268px; right: 14px; bottom: 12px; z-index: 3; transition: left .3s ease;   /* starts right of the side panel */
+         background: var(--panel); border: 1px solid var(--line); padding: 8px 12px; }
+  #bar button.dis, #bar input.dis { opacity: .35; cursor: not-allowed; pointer-events: none; }
+  html.light #bar button.dis, html.light #bar input.dis { opacity: .35; }
+  #bar .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  #phases { display: flex; gap: 2px; margin-top: 8px; }
+  #phases button { flex: 1; padding: 2px 0; font-size: 10.5px; color: var(--dim); position: relative; overflow: hidden; }
+  #phases button.cur { color: var(--ink); border-color: var(--ink); }
+  #phases button i { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--ink); width: 0; }
+  #caption { margin-top: 6px; min-height: 34px; color: var(--ink); font-size: 11.5px; }
+  #speed { width: 110px; accent-color: #8a877f; }
+  #speedLbl, #stepLbl { color: var(--dim); font-size: 11px; min-width: 88px; }
+  #speedLbl { flex-basis: 100%; }   /* the speed read-out always on its own line under the controls, as in the post's embedded frame: the row ends with the step and the throttle */
+  #tourCap { position: fixed; bottom: 130px; left: 50%; transform: translateX(-50%); z-index: 4; max-width: 600px; width: max-content; display: none;
+             background: var(--panel); border: 1px solid var(--dim); padding: 10px 14px; font-size: 11.5px; }
+  #tourCap b { letter-spacing: .18em; text-transform: uppercase; font-weight: 400; font-size: 10.5px; }
+  #tourCap .x { float: right; cursor: pointer; color: var(--dim); margin-left: 10px; }
+  #banner { position: fixed; top: 0; left: 0; right: 0; z-index: 9; background: #3a1414; color: #f0c8c8; padding: 8px 18px;
+            font-size: 11.5px; display: none; white-space: pre-wrap; }
+  #tip { position: fixed; z-index: 8; pointer-events: none; background: var(--box); border: 1px solid var(--line); padding: 3px 7px;
+         font-size: 11px; display: none; white-space: nowrap; }
+  #hov { position: fixed; z-index: 9; pointer-events: none; max-width: 360px; background: var(--opq); border: 1px solid var(--line);
+         box-shadow: 0 4px 14px rgba(0,0,0,.28); padding: 10px 12px; font-size: 11px; line-height: 1.45; opacity: 0; transition: opacity .15s; visibility: hidden; }
+  #hov.on { opacity: 1; visibility: visible; }
+  #hov b { font-weight: 600; } #hov .v { color: var(--ink); font-variant-numeric: tabular-nums; } #hov .src { color: var(--pos); margin-top: 3px; }
+  #hov .d { color: var(--dim); }
+  .lbl { font-size: 10px; color: var(--dim); white-space: nowrap; letter-spacing: .04em; pointer-events: auto; cursor: pointer;
+         padding: 0 2px; transition: color .2s; }
+  .lbl:hover { color: var(--ink); }
+  .lbl.layer { color: var(--ink); text-transform: uppercase; letter-spacing: .16em; font-size: 13px; text-align: center; cursor: zoom-in;
+               background: var(--lblbg); border: 1px solid var(--line); border-radius: 5px; opacity: .9; padding: 4px 9px 5px; }
+  .lbl.layer:hover { border-color: var(--dim); }
+  .lbl.layer small { display: block; white-space: normal; text-transform: none; letter-spacing: .03em; color: var(--sub); font-size: 11px; max-width: 26ch; margin: 2px auto 0; }
+  .lbl.grp { background: var(--lblbg); text-shadow: 0 0 3px var(--bg), 0 0 2px var(--bg); padding: 0 3px; line-height: 1.25; }
+  .lbl.grp small { display: block; font-size: 9px; color: var(--sub2); }
+  .lbl.agg { font-size: 9.5px; color: var(--sub); background: var(--lblbg); border-radius: 3px; padding: 0 4px; }
+  .lbl.item { font-size: 9px; color: var(--sub2); }
+  .lbl.pad { font-size: 9px; color: #b9846a; cursor: default; }
+  .lbl.hl { color: var(--ink); }
+  .lbl { transition: opacity .15s; }
+  .lbl.fadein { opacity: 0; transition: none; }
+  body.ov .lbl.grp small { display: none; }
+  .collapsed #left { transform: translateX(calc(-100% - 24px)); }
+  .collapsed #bar { left: 14px; }
+  /* the code on GitHub: bottom-left of the scene, just above the transport bar (it moves with the bar), no border */
+  #gh { position: absolute; left: 2px; bottom: calc(100% + 10px); display: flex; align-items: center; gap: 7px; color: #fff; opacity: .85;
+        font-size: 11.5px; letter-spacing: .02em; text-decoration: none; white-space: nowrap; }
+  #gh:hover { opacity: 1; color: #fff; } #gh svg { width: 16px; height: 16px; flex: none; }
+  #tab { position: fixed; top: 62px; left: 226px; z-index: 6; padding: 3px 10px; font-size: 15px; line-height: 1; background: var(--raise); border: 1px solid var(--dim); border-radius: 4px; transition: left .3s ease; }
+  .collapsed #tab { left: 18px; border-color: var(--ink); }
+  #eq { margin-top: 4px; color: var(--pos); font-size: 11px; min-height: 16px; font-variant-numeric: tabular-nums; }
+  #mat { position: fixed; inset: 8vh 10vw; z-index: 7; background: var(--panel); border: 1px solid var(--dim); border-radius: 6px; display: none; padding: 10px 14px; }
+  #mat .wrap { overflow: auto; position: absolute; inset: 40px 14px 12px; } #mat canvas { image-rendering: pixelated; transform-origin: 0 0; }
+  #info table.kern { width: auto; display: inline-table; margin: 2px 6px 4px 0; border-collapse: separate; border-spacing: 1px; }
+  #info table.kern td { width: 34px; height: 18px; text-align: center; font-size: 9.5px; border: 1px solid var(--line); padding: 0; }
+  #info table.kern td.z { background: transparent; color: var(--dim); }
+  #info table.kern caption { caption-side: top; text-align: left; color: var(--dim); font-size: 9.5px; }
+  #info .bar { height: 7px; display: inline-block; vertical-align: middle; }
+  @media (max-width: 900px) { #left { width: 200px; } #bar { left: 232px; } #info { width: 260px; } header p { display: none; } }
+  #info { transition: width .3s ease, max-height .3s ease; } #info.half { max-height: 46vh; cursor: zoom-in; }
+  #info .more { transition: max-height .3s ease, opacity .3s ease; max-height: 4000px; opacity: 1; overflow: hidden; }
+  #info.half .more { max-height: 0; opacity: 0; }
+  #info.half .w3 > div { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #info .cur { color: var(--ink); font-variant-numeric: tabular-nums; margin: 2px 0 4px; }
+  #info.half #infoBody:not(:empty)::after { content: 'click for more ▾'; display: block; color: var(--dim); font-size: 10px; margin-top: 4px; }
+  #info.full #infoHead::after { content: ' · click to shrink'; letter-spacing: 0; text-transform: none; }
+  .lbl.afl { font-size: 9px; color: var(--sub); background: var(--lblbg); padding: 0 3px; line-height: 1.3; white-space: nowrap; text-align: right; transition: opacity .1s; }
+  .lbl.afl small { font-size: 8.5px; color: var(--sub2); } .lbl.afl .ps { color: var(--wb); font-weight: 600; } .lbl.afl .cl { color: #c0573a; font-weight: 600; }
+  .lbl.afl.dimf { filter: brightness(.6); }
+  body.ov .lbl.pad, body.ov .lbl.item { visibility: hidden; }
+  #afBox .afttl { color: var(--ink); margin-bottom: 2px; }
+  #afBox .afb { display: flex; flex-direction: column; gap: 5px; margin-top: 4px; }
+  #afBox .afcard { border: 1px solid var(--line); background: var(--box); padding: 3px 5px; cursor: pointer; font-size: 9.5px; line-height: 1.3; }
+  #afBox .afcard:hover { border-color: var(--ink); }
+  #afBox .afn { color: var(--ink); white-space: nowrap; } #afBox i { font-style: normal; color: var(--dim); }
+  #afBox .afk { display: flex; gap: 5px; margin: 2px 0; } #afBox .afs { text-align: center; color: var(--sub2); font-size: 8.5px; }
+  #afBox .afg { display: grid; grid-template-columns: repeat(3, 11px); gap: 1px; }
+  #afBox .afg b { width: 11px; height: 11px; display: block; } #afBox .afg b.z { border: 1px solid var(--line); }
+  #afBox .afgb { height: 5px; background: var(--line); } #afBox .afgb div { height: 100%; width: 0; }
+  #afBox .afe { white-space: nowrap; color: var(--sub); font-variant-numeric: tabular-nums; }
+  #afBox .ps { color: var(--wb); } #afBox .cl { color: #c0573a; }
+  #info { display: none !important; }     /* no inspector: the hover boxes carry the details */
+  @media (max-width: 1399px) { #fullView, #bFull, #fullBtn { top: 60px !important; } }     /* narrower windows: "Back to Overview" below the header row, clear of its buttons */
+</style>
+<!-- cwsp-meta:start (for search engines and AI assistants; generated) -->
+<link rel="canonical" href="https://cellular-wsp-letter-recognition.onrender.com/viz/">
+<meta name="description" content="Interactive 3D view of one cell&#x27;s network in the letters neural cellular automaton of Cellular Weight-Space Programming: every unit and every one of its 2,723 non-zero weights of 339,593 numbers, animated live while the automaton runs. The automaton reads the 26 capital English letters, any number of them on one sheet at once; its weights were programmed directly by Claude Fable 5.2, with no training. Hover any unit, weight or streamline to see what it computes.">
+<meta name="author" content="Arash Moaddel">
+<meta name="keywords" content="Cellular Weight-Space Programming, weight-space programming, neural cellular automaton, programmed weights, no training, AI agent, Claude Code, interpretability">
+<meta property="og:title" content="Letters · inside one cell · Cellular Weight-Space Programming">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Cellular Weight-Space Programming · Letter Recognition">
+<meta property="og:description" content="Interactive 3D view of one cell&#x27;s network in the letters neural cellular automaton of Cellular Weight-Space Programming: every unit and every one of its 2,723 non-zero weights of 339,593 numbers, animated live while the automaton runs. The automaton reads the 26 capital English letters, any number of them on one sheet at once; its weights were programmed directly by Claude Fable 5.2, with no training. Hover any unit, weight or streamline to see what it computes.">
+<meta property="og:url" content="https://cellular-wsp-letter-recognition.onrender.com/viz/">
+<meta property="og:image" content="https://cellular-wsp-letter-recognition.onrender.com/assets/viz_cover.jpg">
+<meta property="og:image:width" content="1036">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://cellular-wsp-letter-recognition.onrender.com/assets/viz_cover.jpg">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebApplication",
+   "@id": "https://cellular-wsp-letter-recognition.onrender.com/viz/#app",
+   "name": "Letters · inside one cell · Cellular Weight-Space Programming",
+   "description": "Interactive 3D view of one cell's network in the letters neural cellular automaton of Cellular Weight-Space Programming: every unit and every one of its 2,723 non-zero weights of 339,593 numbers, animated live while the automaton runs. The automaton reads the 26 capital English letters, any number of them on one sheet at once; its weights were programmed directly by Claude Fable 5.2, with no training. Hover any unit, weight or streamline to see what it computes.",
+   "url": "https://cellular-wsp-letter-recognition.onrender.com/viz/",
+   "applicationCategory": "EducationalApplication",
+   "operatingSystem": "Any (web browser)",
+   "isAccessibleForFree": true,
+   "offers": {
+    "@type": "Offer",
+    "price": 0,
+    "priceCurrency": "EUR"
+   },
+   "author": [
+    {
+     "@id": "https://comp-minds-research.onrender.com/#arash-moaddel"
+    }
+   ],
+   "about": {
+    "@id": "https://comp-minds-research.onrender.com/#cellular-weight-space-programming"
+   },
+   "isPartOf": {
+    "@id": "https://cellular-wsp-letter-recognition.onrender.com/#website"
+   },
+   "subjectOf": {
+    "@type": "ScholarlyArticle",
+    "headline": "Scale-Free Letter Recognition: Every Pixel Is a Tiny Neural Network, No Global View, No Training",
+    "url": "https://comp-minds-research.onrender.com/letters/letters.html"
+   },
+   "softwareHelp": {
+    "@type": "CreativeWork",
+    "url": "https://comp-minds-research.onrender.com/letters/letters.html"
+   }
+  },
+  {
+   "@type": "DefinedTerm",
+   "@id": "https://comp-minds-research.onrender.com/#cellular-weight-space-programming",
+   "name": "Cellular Weight-Space Programming",
+   "description": "Writing the weights of a neural cellular automaton directly in weight space, by an AI agent and with no training, no data and no gradient descent, so that a grid of identical cells, each running the same small network on its own neighbourhood, computes a chosen algorithm. Introduced by Arash Moaddel and colleagues (ibiLAB, 2026).",
+   "url": "https://comp-minds-research.onrender.com/"
+  },
+  {
+   "@type": "Person",
+   "@id": "https://comp-minds-research.onrender.com/#arash-moaddel",
+   "name": "Arash Moaddel",
+   "honorificSuffix": "PhD",
+   "jobTitle": "ML Expert, Systems Designer",
+   "address": {
+    "@type": "PostalAddress",
+    "addressCountry": "DK"
+   },
+   "url": "https://www.linkedin.com/in/arashdelta",
+   "sameAs": [
+    "https://www.linkedin.com/in/arashdelta",
+    "https://github.com/arashmh"
+   ]
+  },
+  {
+   "@type": "WebSite",
+   "@id": "https://cellular-wsp-letter-recognition.onrender.com/#website",
+   "name": "Cellular Weight-Space Programming · Letter Recognition",
+   "url": "https://cellular-wsp-letter-recognition.onrender.com/",
+   "author": [
+    {
+     "@id": "https://comp-minds-research.onrender.com/#arash-moaddel"
+    }
+   ],
+   "about": {
+    "@id": "https://comp-minds-research.onrender.com/#cellular-weight-space-programming"
+   }
+  }
+ ]
+}
+</script>
+<!-- cwsp-meta:end -->
+</head>
+<body>
+<!-- cwsp-noscript:start -->
+<noscript><div style="max-width:720px;margin:40px auto;padding:0 20px;font:15px/1.55 system-ui,sans-serif"><h1 style="font-size:20px">Letters · inside one cell · Cellular Weight-Space Programming</h1><p>Interactive 3D view of one cell&#x27;s network in the letters neural cellular automaton of Cellular Weight-Space Programming: every unit and every one of its 2,723 non-zero weights of 339,593 numbers, animated live while the automaton runs. The automaton reads the 26 capital English letters, any number of them on one sheet at once; its weights were programmed directly by Claude Fable 5.2, with no training. Hover any unit, weight or streamline to see what it computes.</p><p>This page is interactive and needs JavaScript. <a href="https://cellular-wsp-letter-recognition.onrender.com/">All demos</a> · <a href="https://comp-minds-research.onrender.com/letters/letters.html">Article</a> · <a href="https://github.com/arashmh/Cellular-WSP-Letter-Recognition">Code</a></p><p>Cellular Weight-Space Programming: Writing the weights of a neural cellular automaton directly in weight space, by an AI agent and with no training, no data and no gradient descent, so that a grid of identical cells, each running the same small network on its own neighbourhood, computes a chosen algorithm. Introduced by Arash Moaddel and colleagues (ibiLAB, 2026).</p><p>By Arash Moaddel.</p></div></noscript>
+<!-- cwsp-noscript:end -->
+<div id="banner"></div>
+<script>/* theme before first paint: remembered choice, else dark (default) */
+try { const t = localStorage.getItem('caviz.v2.theme') || 'dark'; if (t === 'light') document.documentElement.classList.add('light'); } catch (e) {}</script>
+<div id="labelsBack"></div>
+<div id="stage"></div>
+<div id="labels"></div>
+<button id="fullView" title="fly back to the whole pipeline (Esc)">⤢ Back to Overview</button>
+<header>
+  <h1>Letters · inside one cell</h1><a class="demo" href="../letters/" target="_top">read a letter ↗</a><button id="themeBtn" title="light / dark mode">☀</button>
+  <p id="sub">loading the model …</p>
+</header>
+
+<button id="tab" title="hide / show the panel">‹</button>
+<script>/* before the first paint: the remembered panel state (collapsed unless the user opened it) */
+try { if (localStorage.getItem("caviz.v2.panelCollapsed") !== "0") { document.documentElement.classList.add("collapsed"); document.body.classList.add("collapsed"); } } catch (e) {}</script>
+<div id="left" class="panel">
+  <h2>Input</h2>
+  <div class="tools">
+    <button id="tFocus" class="on" title="click a cell to follow it">focus</button>
+    <button id="tPencil" title="draw ink (ch0) on the grid">pencil</button>
+    <button id="tEraser" title="erase (or hold Shift while drawing)">eraser</button>
+    <button id="tClear" title="zero the whole state">clear</button>
+  </div>
+  <h2>Font samples · letter colours</h2>
+  <div id="letters"></div>
+  <h2>Verdict</h2>
+  <div id="verdict"><b>–</b><span></span></div>
+  <h2>Grid view</h2>
+  <select id="view"></select>
+  <label style="display:block;margin-top:8px;color:var(--dim)"><input type="checkbox" id="noise" checked> noise N(0, 0.02) as the demo feeds</label>
+  <h2>Tours</h2>
+  <div id="tours"></div>
+  <h2>Weight matrices</h2>
+  <div class="tools"><button id="mW2" title="layer 2 weights as a sparse heat map">W2 matrix</button><button id="mW3" title="layer 3 weights">W3 matrix</button></div>
+  <h2>Legend</h2>
+  <div class="legend">
+    node / tile: <span class="ramp"></span><br>&nbsp;brightness = |value| / max of its group (shown in the group label); blue = negative; non-zero ≥ 12%<br>
+    <span class="sw" style="background:var(--pos)"></span>weight &gt; 0 &nbsp;<span class="sw" style="background:var(--neg)"></span>weight &lt; 0<br>
+    &nbsp;width / opacity by |w| tier; only non-zero weights are drawn<br>
+    at overview: one aggregate strand per group pair and sign, labelled with its count of real weights and Σ|w|; zoom in or select a node for every single weight<br>
+    particles: size and brightness ∝ |input × w| for the focused cell, normalised per layer and target group<br>
+    <span class="sw" style="background:#3a2a22"></span>tap outside the grid (zero pad)<br>
+    faint small dots = unused units (all-zero weights)<br>
+    <span class="sw" style="background:var(--src)"></span>source: the focused cell's 3×3 neighbourhood → perception patch<br>
+    <span class="sw" style="background:var(--wb)"></span>write-back: new state → the grid cell, and next step to its neighbours
+  </div>
+</div>
+
+<div id="info" class="panel"><div id="infoHead" title="show / hide the inspector">inspector <span id="infoChev">▸</span></div><div id="infoBody"></div></div>
+<div id="tourCap"><span class="x" id="tourX">×</span><div id="tourTxt"></div></div>
+<div id="tip"></div>
+<div id="hov" role="tooltip"></div>
+
+<div id="bar">
+  <a id="gh" href="https://github.com/arashmh/Cellular-WSP-Letter-Recognition" target="_blank" rel="noopener" title="The code on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>github.com/arashmh/Cellular-WSP-Letter-Recognition</a>
+  <div class="row">
+    <button id="bPlay" title="play / pause (space)">❚❚</button>
+    <button id="bPrev" title="previous phase (←)">‹</button>
+    <button id="bNext" title="next phase (→)">›</button>
+    <button id="bStep" title="compute one full step and show its result">step ⏭</button>
+    <button id="bRun" title="the grid evolves continuously; the flow shows the focused cell">run continuously</button>
+    <button id="bSweep" title="slide a 3×3 window across the live cells: the patch (and the layer-1 filters view, if open) follow it (live trace)">sweep 3×3</button>
+    <button id="bHome" title="fly back to the whole pipeline (Esc); keys 1–6 jump to a layer">overview</button>
+    <button id="bRestart" title="restart from the initial letter A (sample 0) and keep running (R)">↺ restart</button>
+    <button id="bRunPP" title="pause / resume continuous running (space)">⏸ pause</button>
+    <span style="flex:1"></span>
+    <span id="stepLbl">t = 0</span>
+    <input type="range" id="speed" min="0" max="8" value="4" title="throttle: 0.25 steps/s … max (run) · seconds per phase (stepping)">
+    <span id="speedLbl"></span>
+  </div>
+  <div id="phases"></div>
+  <div id="caption"></div>
+  <div id="eq"></div>
+</div>
+<div id="mat"><span class="x" id="matX" style="float:right;cursor:pointer">×</span><b id="matT"></b> <span id="matI" style="color:var(--dim)"></span><div class="wrap"><canvas id="matC"></canvas></div></div>
+
+<script src="../models/model-graph.js"></script>
+<script src="../js/samples-data.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+
+// =====================================================================================================
+// §1  CA CORE (pure JS; also exercised by the node test)
+// =====================================================================================================
+// <CA-CORE>
+// Pure JS (no DOM, no three.js): weight decoding, sparse forward pass, unit analysis, demo colouring.
+// The node test (/tmp/ca_viz_test/test.mjs) extracts this block verbatim and checks it against a dense reference.
+const CACore = (() => {
+  // ---- semantic labels (the only facts not read from the model; everything else is read from models/model-graph.js) ----
+  const CH_GROUPS = [            // [id, first channel, last channel, label]
+    ['image', 0, 0, 'image / ink'], ['coord', 1, 4, 'coordinates U D L R'], ['runlen', 5, 6, 'run lengths'],
+    ['clock', 7, 7, 'age clock'], ['bits', 8, 47, 'feature bits'], ['letters', 48, 73, 'letter scores']];
+  const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const chName = c => c === 0 ? 'ink' : c <= 4 ? 'UDLR'[c - 1] : c === 5 ? 'LR' : c === 6 ? 'UR' : c === 7 ? 'age'
+    : c <= 47 ? 'bit' + (c - 8) : c <= 73 ? LETTERS[c - 48] : 'ch' + c;
+  const chGroup = c => { for (const g of CH_GROUPS) if (c >= g[1] && c <= g[2]) return g[0]; return '?'; };
+  const L1_GROUPS = ['coord', 'runlen', 'clock', 'bitprop', 'bitown', 'halfplane', 'bitlit', 'letterpass'];
+  const L2_GROUPS = ['coord', 'runlen', 'clock', 'bitprop', 'bitsrc', 'letterpass', 'letterscore'];
+  // ground truth from the analyst's spec (§5), used only to CHECK what is derived from the tensors
+  const SPEC = {"W1_nnz":[[0,0,0,0,0,12,0,0],[32,0,0,0,0,44,0,0],[0,4,0,0,0,2,0,0],[0,0,3,0,0,0,0,0],[0,0,0,320,40,0,40,0],[0,0,0,0,0,0,0,26]],
+    "W2_nnz":[[24,0,0,0,0,0,0],[0,2,0,0,0,0,0],[0,0,2,0,40,0,26],[0,0,0,240,160,0,0],[0,0,0,0,40,0,0],[0,0,0,0,145,0,0],[0,0,0,0,0,0,1040],[0,0,0,0,0,26,0]],
+    "W3_nnz":[[8,0,0,0,0],[0,2,0,0,0],[0,0,2,0,0],[0,0,0,80,0],[0,0,0,40,0],[0,0,0,0,26],[0,0,0,0,26]],
+    "l1_group_sizes":[16,2,3,160,40,26,40,26],"l2_group_sizes":[8,2,2,80,40,26,26], C: 74, H1: 320, H2: 320, nnz: [523, 1745, 184]};
+  const SPEC_FEATS = ['x[0.8,1] y[0.2,0.35] W','x[0,0.2] y[0.65,1] VR0.5','x[0,0.5] y[0.5,0.65] N','x[0.65,0.8] y[0.2,0.35] *',
+    'x[0.5,0.65] y[0,0.35] N','x[0.8,1] y[0.35,0.65] N','x[0.2,0.35] y[0,0.2] *','x[0.35,0.5] y[0.8,1] N','x[0.35,0.5] y[0.5,0.8] E',
+    'x[0,0.2] y[0,0.8] N','x[0.5,1] y[0.5,1] W','x[0,0.2] y[0,0.5] S','x[0,0.2] y[0.35,0.5] E','x[0.5,0.65] y[0,0.35] E',
+    'x[0.5,1] y[0.5,0.8] N','x[0.5,1] y[0.35,0.5] W','x[0.8,1] y[0.8,1] W','x[0,0.2] y[0.8,1] S','x[0,0.2] y[0.2,0.35] *',
+    'x[0.2,0.5] y[0.5,0.65] W','x[0.65,0.8] y[0.8,1] *','x[0,0.35] y[0.65,0.8] N','x[0.8,1] y[0,0.35] S','x[0.35,0.65] y[0,0.2] S',
+    'x[0.35,1] y[0.2,0.5] N','x[0,0.35] y[0.35,0.65] E','x[0.5,0.8] y[0.8,1] HR0.5','x[0.8,1] y[0.5,0.65] E','x[0,0.2] y[0.65,0.8] *',
+    'x[0.5,1] y[0.2,0.35] E','x[0.35,0.65] y[0.35,0.8] S','x[0,0.5] y[0,1] HR0.5','x[0.65,1] y[0.2,0.5] S','x[0.5,0.8] y[0.35,0.8] HR0.5',
+    'x[0,0.5] y[0,0.2] E','x[0.8,1] y[0.65,1] N','x[0,0.2] y[0.5,1] N','x[0.8,1] y[0.2,0.35] *','x[0,0.2] y[0.8,1] E','x[0.8,1] y[0.8,1] E'];
+
+  // ---- weight decoding, exactly as demo.js parseConsts (base64 -> little-endian float32/int32, C-order) ----
+  const TENSORS = { W1: 'sequential/conv2d/Conv2D/ReadVariableOp/resource', b1: 'sequential/conv2d/BiasAdd/ReadVariableOp/resource',
+    W2: 'sequential_1/conv2d_1/Conv2D/ReadVariableOp/resource', b2: 'sequential_1/conv2d_1/BiasAdd/ReadVariableOp/resource',
+    W3: 'sequential_1/conv2d_2/Conv2D/ReadVariableOp/resource', b3: 'sequential_1/conv2d_2/BiasAdd/ReadVariableOp/resource' };
+  function constTensor(node) {
+    const v = node.attr.value.tensor, isInt = v.dtype === 'DT_INT32';
+    const shape = (v.tensorShape.dim || []).map(d => parseInt(d.size));
+    const n = shape.reduce((a, b) => a * b, 1);
+    if (v.tensorContent) {
+      const s = atob(v.tensorContent), u8 = new Uint8Array(s.length);
+      for (let i = 0; i < s.length; i++) u8[i] = s.charCodeAt(i);
+      return { shape, data: isInt ? new Int32Array(u8.buffer) : new Float32Array(u8.buffer) };
+    }
+    return { shape, data: (isInt ? new Int32Array(n) : new Float32Array(n)).fill((isInt ? v.intVal : v.floatVal)[0]) };
+  }
+  function decodeModel(g) {
+    const byName = new Map(g.modelTopology.node.map(n => [n.name, n]));
+    const node = nm => { const n = byName.get(nm); if (!n) throw new Error('the model has no node ' + nm); return n; };
+    const T = {}; for (const k in TENSORS) T[k] = constTensor(node(TENSORS[k]));
+    const [kh, kw, C, H1] = T.W1.shape, H2 = T.W2.shape[3], errs = [];
+    const xC = parseInt(node('x').attr.shape.shape.dim[3].size);
+    if (xC !== C) errs.push(`x has ${xC} channels but W1 reads ${C}`);
+    if (kh !== 3 || kw !== 3) errs.push(`W1 kernel is ${kh}x${kw}, expected 3x3`);
+    if (T.W2.shape[2] !== H1) errs.push('W2 input width != H1');
+    if (T.W3.shape[2] !== H2 || T.W3.shape[3] !== C - 1) errs.push('W3 shape is not [1,1,H2,C-1]');
+    const split = Array.from(constTensor(node('Const')).data);
+    if (split[0] !== 1 || split[1] !== C - 1) errs.push(`split sizes ${split} != [1, C-1]`);
+    const aliveThr = node('Greater/y').attr.value.tensor.floatVal[0];
+    const padding = atob(node('sequential/conv2d/Conv2D').attr.padding.s);
+    if (padding !== 'SAME') errs.push('layer-1 padding is ' + padding);
+    return { C, H1, H2, W1: T.W1.data, b1: T.b1.data, W2: T.W2.data, b2: T.b2.data, W3: T.W3.data, b3: T.b3.data,
+             shapes: { W1: T.W1.shape, W2: T.W2.shape, W3: T.W3.shape }, split, aliveThr, padding, errs };
+  }
+
+  // ---- sparse lists of the non-zero weights (TF HWIO, row-major; tap = ky*3+kx, ky=0 is the row ABOVE) ----
+  function sparsify(M) {
+    const { C, H1, H2, W1, W2, W3 } = M;
+    const st1 = new Int32Array(H1 + 1), t1 = [], c1 = [], w1 = [];
+    for (let h = 0; h < H1; h++) {
+      st1[h] = t1.length;
+      for (let tap = 0; tap < 9; tap++) for (let c = 0; c < C; c++) {
+        const w = W1[(tap * C + c) * H1 + h]; if (w !== 0) { t1.push(tap); c1.push(c); w1.push(w); }
+      }
+    }
+    st1[H1] = t1.length;
+    const st2 = new Int32Array(H2 + 1), s2 = [], w2 = [];
+    for (let j = 0; j < H2; j++) { st2[j] = s2.length; for (let i = 0; i < H1; i++) { const w = W2[i * H2 + j]; if (w !== 0) { s2.push(i); w2.push(w); } } }
+    st2[H2] = s2.length;
+    const st3 = new Int32Array(C), s3 = [], w3 = [];
+    for (let c = 0; c < C - 1; c++) { st3[c] = s3.length; for (let j = 0; j < H2; j++) { const w = W3[j * (C - 1) + c]; if (w !== 0) { s3.push(j); w3.push(w); } } }
+    st3[C - 1] = s3.length;
+    return { st1, tap1: Int8Array.from(t1), dy1: Int8Array.from(t1, t => ((t / 3) | 0) - 1), dx1: Int8Array.from(t1, t => (t % 3) - 1),
+             ch1: Int16Array.from(c1), w1: Float32Array.from(w1), st2, src2: Int16Array.from(s2), w2: Float32Array.from(w2),
+             st3, src3: Int16Array.from(s3), w3: Float32Array.from(w3) };
+  }
+
+  // ---- unit analysis: every L1/L2 unit's functional group, derived from which channels/units it reads/writes ----
+  function analyse(M, S) {
+    const { C, H1, H2, b1, b2 } = M, errs = [];
+    const out1 = Array.from({ length: H1 }, () => []), out2 = Array.from({ length: H2 }, () => []);
+    for (let j = 0; j < H2; j++) for (let k = S.st2[j]; k < S.st2[j + 1]; k++) out1[S.src2[k]].push({ j, w: S.w2[k] });
+    for (let c = 0; c < C - 1; c++) for (let k = S.st3[c]; k < S.st3[c + 1]; k++) out2[S.src3[k]].push({ c: c + 1, w: S.w3[k] });
+    const L1 = [], L2 = [];
+    for (let h = 0; h < H1; h++) {
+      const ins = []; for (let k = S.st1[h]; k < S.st1[h + 1]; k++) ins.push({ tap: S.tap1[k], c: S.ch1[k], w: S.w1[k] });
+      const u = { h, ins, outs: out1[h], b: b1[h], g: 'unused', ch: -1 };
+      if (ins.length || out1[h].length || b1[h] !== 0) {
+        const chans = [...new Set(ins.map(e => e.c))], centre = ins.every(e => e.tap === 4), cg = chGroup(chans[0]);
+        u.ch = chans[0];
+        if (chans.length === 1 && chans[0] === 0) { u.g = 'halfplane'; u.ch = -1;
+          u.name = ins.every(e => e.tap < 3) ? 'N' : ins.every(e => e.tap > 5) ? 'S' : ins.every(e => e.tap % 3 === 0) ? 'W' : ins.every(e => e.tap % 3 === 2) ? 'E' : '?edge'; }
+        else if (centre && chans.length > 1) { u.g = 'halfplane'; u.ch = -1; const w = c => (ins.find(e => e.c === c) || { w: 0 }).w;
+          if (chans.includes(5) || chans.includes(6)) { const hr = chans.includes(5), lo = hr ? 3 : 1, rc = hr ? 5 : 6;
+            u.name = (hr ? 'HR' : 'VR') + +(w(lo) / -w(rc)).toFixed(2); }
+          else { const x = chans.includes(3), wl = w(x ? 3 : 1), wh = w(x ? 4 : 2);
+            u.name = (x ? 'x' : 'y') + (wh < 0 ? '<' + +(-wh / (wl - wh)).toFixed(2) : '>' + +(wh / (wh - wl)).toFixed(2)); } }
+        else if (chans.length === 1 && centre) u.g = cg === 'clock' ? 'clock' : cg === 'letters' ? 'letterpass' : cg === 'bits' ? (ins[0].w > 0 ? 'bitown' : 'bitlit') : 'other';
+        else if (chans.length === 1) u.g = cg === 'coord' ? 'coord' : cg === 'runlen' ? 'runlen' : cg === 'bits' ? 'bitprop' : 'other';
+        else u.g = 'other';
+        if (u.g === 'other') errs.push('L1 unit ' + h + ' fits no functional group');
+      }
+      L1.push(u);
+    }
+    for (let j = 0; j < H2; j++) {
+      L2.push({ j, ins: [], outs: out2[j], b: b2[j], g: 'unused', ch: -1 });
+    }
+    for (let j = 0; j < H2; j++) for (let k = S.st2[j]; k < S.st2[j + 1]; k++) L2[j].ins.push({ i: S.src2[k], w: S.w2[k] });
+    for (const u of L2) {
+      if (!u.ins.length && !u.outs.length && u.b === 0) continue;
+      if (u.outs.length !== 1) { u.g = 'other'; errs.push('L2 unit ' + u.j + ' writes ' + u.outs.length + ' channels'); continue; }
+      u.ch = u.outs[0].c; const cg = chGroup(u.ch);
+      u.g = cg === 'bits' ? (u.ins.some(e => ['halfplane', 'clock'].includes(L1[e.i].g)) ? 'bitsrc' : 'bitprop')
+          : cg === 'letters' ? (u.outs[0].w < 0 ? 'letterpass' : 'letterscore') : cg;
+    }
+    // clock unit names: the two feeding the age-writing L2 units are young (larger bias) / young1; the other is mute
+    const clk = L1.filter(u => u.g === 'clock'), feedsAge = u => u.outs.some(o => L2[o.j].g === 'clock');
+    const fa = clk.filter(feedsAge).sort((a, b) => b.b - a.b);
+    if (fa[0]) fa[0].name = 'young'; if (fa[1]) fa[1].name = 'young1';
+    clk.filter(u => !feedsAge(u)).forEach(u => u.name = 'mute');
+    for (const u of L2) if (u.g === 'clock') u.name = (u.outs[0].w > 0 ? '+' : '−') + L1[u.ins[0].i].name;
+    // order within (group, channel) -> sub index, used for names and layout
+    for (const U of [L1, L2]) { const cnt = {}; for (const u of U) { const k = u.g + ':' + u.ch; u.sub = cnt[k] = (cnt[k] ?? -1) + 1; } }
+    // feature predicates as read from each bit source's violation inputs
+    const feats = [];
+    for (const u of L2) if (u.g === 'bitsrc') {
+      const hp = u.ins.filter(e => L1[e.i].g === 'halfplane').map(e => L1[e.i].name);
+      let x = [0, 1], y = [0, 1], mod = '*';
+      for (const n of hp) { const t = parseFloat(n.slice(2));
+        if (n[0] === 'x') n[1] === '>' ? x[0] = t : x[1] = t; else if (n[0] === 'y') n[1] === '>' ? y[0] = t : y[1] = t; else mod = n; }
+      feats[u.ch - 8] = `x[${x[0]},${x[1]}] y[${y[0]},${y[1]}] ${mod}`;
+    }
+    return { L1, L2, out1, out2, feats, errs };
+  }
+
+  // ---- checks: derived structure vs the spec's ground truth ----
+  function check(M, S, A) {
+    const errs = [...M.errs, ...A.errs], eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    if (M.C !== SPEC.C || M.H1 !== SPEC.H1 || M.H2 !== SPEC.H2) errs.push(`shapes C=${M.C} H1=${M.H1} H2=${M.H2} disagree with labels (74/320/320)`);
+    if (CH_GROUPS[CH_GROUPS.length - 1][2] !== M.C - 1) errs.push('channel labels do not cover all ' + M.C + ' channels');
+    const nnz = [S.w1.length, S.w2.length, S.w3.length]; if (!eq(nnz, SPEC.nnz)) errs.push('non-zero counts ' + nnz + ' != ' + SPEC.nnz);
+    const sz = (U, G) => G.map(g => U.filter(u => u.g === g).length);
+    if (!eq(sz(A.L1, L1_GROUPS), SPEC.l1_group_sizes)) errs.push('L1 group sizes ' + sz(A.L1, L1_GROUPS));
+    if (!eq(sz(A.L2, L2_GROUPS), SPEC.l2_group_sizes)) errs.push('L2 group sizes ' + sz(A.L2, L2_GROUPS));
+    const inG = CH_GROUPS.map(g => g[0]), outG = inG.slice(1);
+    const m1 = inG.map(() => L1_GROUPS.map(() => 0)), m2 = L1_GROUPS.map(() => L2_GROUPS.map(() => 0)), m3 = L2_GROUPS.map(() => outG.map(() => 0));
+    for (const u of A.L1) for (const e of u.ins) m1[inG.indexOf(chGroup(e.c))][L1_GROUPS.indexOf(u.g)]++;
+    for (const u of A.L2) for (const e of u.ins) m2[L1_GROUPS.indexOf(A.L1[e.i].g)][L2_GROUPS.indexOf(u.g)]++;
+    for (const u of A.L2) for (const o of u.outs) m3[L2_GROUPS.indexOf(u.g)][outG.indexOf(chGroup(o.c))]++;
+    if (!eq(m1, SPEC.W1_nnz)) errs.push('W1 group connectivity differs from spec');
+    if (!eq(m2, SPEC.W2_nnz)) errs.push('W2 group connectivity differs from spec');
+    if (!eq(m3, SPEC.W3_nnz)) errs.push('W3 group connectivity differs from spec');
+    SPEC_FEATS.forEach((f, k) => { if (A.feats[k] !== f) errs.push(`bit${k} predicate decoded as "${A.feats[k]}", spec says "${f}"`); });
+    if (Math.abs(M.aliveThr - 0.1) > 1e-6) errs.push('alive threshold ' + M.aliveThr);
+    return errs;
+  }
+
+  // ---- the demo's colouring (demo.js:45-46, 496-528) ----
+  function hsl2rgb(h, sat, l) {
+    const f = n => { const k = (n + h / 30) % 12, a = sat * Math.min(l, 1 - l);
+      return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))); };
+    return [f(0), f(8), f(4)];
+  }
+  const COLORS = []; for (let i = 0; i < 26; i++) COLORS.push(hsl2rgb((i * 360 / 26 * 7) % 360, 0.85, [0.42, 0.6, 0.5][i % 3]));
+  COLORS.push([0, 0, 0], [255, 255, 255]);   // 26 = undecided ink, 27 = background
+
+  // ---- the CA itself ----
+  class CA {
+    constructor(M, S, H, W) {
+      Object.assign(this, { M, S, H, W, C: M.C, fireRate: 1.0, noise: true, sigma: 0.02, t: 0, rand: Math.random });
+      const n = H * W * M.C;
+      this.state = new Float32Array(n); this.next = new Float32Array(n); this.prev = new Float32Array(n);
+      this.dirty = new Uint8Array(H * W); this.fireBuf = new Uint8Array(H * W).fill(1);
+      this.noiseBuf = new Float32Array(H * W * (M.C - 1));
+      this.h1pre = new Float64Array(M.H1); this.h1 = new Float64Array(M.H1);
+      this.h2pre = new Float64Array(M.H2); this.h2 = new Float64Array(M.H2); this.upd = new Float64Array(M.C - 1);
+      const C = M.C;
+      this.trace = { t: -1, x: -1, y: -1, patch: new Float32Array(9 * C), inGrid: new Uint8Array(9), h1pre: new Float64Array(M.H1),
+        h1: new Float64Array(M.H1), h2pre: new Float64Array(M.H2), h2: new Float64Array(M.H2), upd: new Float64Array(C - 1),
+        noise: new Float64Array(C - 1), gated: new Float64Array(C - 1), old: new Float32Array(C), nw: new Float32Array(C),
+        alive: 0, fire: 1, gate: 0, input: new Uint8Array(H * W), nInput: 0 };
+    }
+    gauss() { let u = 0; while (u === 0) u = this.rand(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * this.rand()); }
+    // one cell's forward pass on state s: conv3x3 (SAME zero pad) -> ReLU -> 1x1 -> ReLU -> 1x1 + b3
+    forwardCell(s, x, y) {
+      const { C, H1, H2, b1, b2, b3 } = this.M, S = this.S, H = this.H, W = this.W;
+      const { h1pre, h1, h2pre, h2, upd } = this;
+      for (let h = 0; h < H1; h++) {
+        let a = b1[h];
+        for (let k = S.st1[h], e = S.st1[h + 1]; k < e; k++) {
+          const yy = y + S.dy1[k], xx = x + S.dx1[k];
+          if (yy < 0 || yy >= H || xx < 0 || xx >= W) continue;          // zero padding: out-of-grid taps read 0
+          a += s[(yy * W + xx) * C + S.ch1[k]] * S.w1[k];
+        }
+        h1pre[h] = a; h1[h] = a > 0 ? a : 0;
+      }
+      for (let j = 0; j < H2; j++) {
+        let a = b2[j]; for (let k = S.st2[j], e = S.st2[j + 1]; k < e; k++) a += h1[S.src2[k]] * S.w2[k];
+        h2pre[j] = a; h2[j] = a > 0 ? a : 0;
+      }
+      for (let c = 0; c < C - 1; c++) {
+        let a = b3[c]; for (let k = S.st3[c], e = S.st3[c + 1]; k < e; k++) a += h2[S.src3[k]] * S.w3[k];
+        upd[c] = a;
+      }
+    }
+    // synchronous step of the whole grid (reads only the pre-step state); then traces the focused cell (fx, fy)
+    step(fx = -1, fy = -1) {
+      const { C, H, W } = this, thr = this.M.aliveThr, s = this.state, n = this.next, nb = this.noiseBuf, fb = this.fireBuf;
+      this.prev.set(s); n.set(s); nb.fill(0);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = y * W + x, base = i * C;
+        const fire = this.fireRate >= 1 ? 1 : (this.rand() <= this.fireRate ? 1 : 0);
+        fb[i] = fire;
+        if (!(fire && s[base] > thr)) continue;        // gate = 0: the network's output is multiplied away
+        this.forwardCell(s, x, y);
+        for (let c = 0; c < C - 1; c++) {
+          const z = this.noise ? this.gauss() * this.sigma : 0;          // noise is added before the mask
+          nb[i * (C - 1) + c] = z;
+          n[base + 1 + c] = s[base + 1 + c] + (this.upd[c] + z);         // residual add, channels 1..C-1 only
+        }
+      }
+      this.trace.input.set(this.dirty); this.trace.nInput = 0;
+      for (let i = 0; i < H * W; i++) this.trace.nInput += this.dirty[i];
+      this.dirty.fill(0);
+      this.state = n; this.next = s; this.trace.t = this.t; this.t++;
+      if (fx >= 0) this.retrace(fx, fy);
+    }
+    // full trace of one cell for the most recent step (prev -> state); exact, re-uses the stored noise and fire mask
+    retrace(fx, fy) {
+      const { C, H, W } = this, T = this.trace, s = this.prev, i = fy * W + fx, b = i * C;
+      this.forwardCell(s, fx, fy);
+      T.x = fx; T.y = fy; T.alive = s[b] > this.M.aliveThr ? 1 : 0; T.fire = this.fireBuf[i]; T.gate = T.alive & T.fire;
+      T.h1pre.set(this.h1pre); T.h1.set(this.h1); T.h2pre.set(this.h2pre); T.h2.set(this.h2); T.upd.set(this.upd);
+      for (let c = 0; c < C - 1; c++) { T.noise[c] = this.noiseBuf[i * (C - 1) + c]; T.gated[c] = T.gate * (this.upd[c] + T.noise[c]); }
+      for (let tap = 0; tap < 9; tap++) {
+        const yy = fy + ((tap / 3) | 0) - 1, xx = fx + (tap % 3) - 1, ok = yy >= 0 && yy < H && xx >= 0 && xx < W;
+        T.inGrid[tap] = ok ? 1 : 0;
+        for (let c = 0; c < C; c++) T.patch[tap * C + c] = ok ? s[(yy * W + xx) * C + c] : 0;
+      }
+      T.old.set(s.subarray(b, b + C)); T.nw.set(this.state.subarray(b, b + C));
+    }
+    clear() { this.state.fill(0); this.t = 0; }
+    loadSample(gray28) {     // demo.js reset(): 28x28 sample zero-padded by (D-28)/2 into ch0, all else 0
+      const { C, W, H } = this, p = (H - 28) / 2; this.state.fill(0); this.t = 0;
+      for (let y = 0; y < 28; y++) for (let x = 0; x < 28; x++) this.state[((y + p) * W + x + p) * C] = gray28[y * 28 + x];
+    }
+    // demo.js drawCanvas: a = brush coverage per cell; draw: s*(1-a) + [a,0..]; erase: s*(1-a), then hidden := 0 where ch0 <= 0.1
+    applyStroke(a, erase, s = this.state) {
+      const { C, W, H } = this, thr = this.M.aliveThr;
+      for (let i = 0; i < H * W; i++) { const v = a[i]; if (v === 0) continue; this.dirty[i] = 1;
+        for (let c = 0; c < C; c++) s[i * C + c] *= 1 - v; if (!erase) s[i * C] += v; }
+      if (erase) for (let i = 0; i < H * W; i++) if (!(s[i * C] > thr)) for (let c = 1; c < C; c++) s[i * C + c] = 0;
+    }
+    colorIndex(s, i) {     // argmax over [26 letter scores, 0.3*alive, 0.3*notAlive], first max wins
+      const C = this.C, b = i * C, alive = s[b] > this.M.aliveThr;
+      let best = 0, bv = s[b + C - 26];
+      for (let L = 1; L < 26; L++) if (s[b + C - 26 + L] > bv) { bv = s[b + C - 26 + L]; best = L; }
+      const v26 = alive ? 0.3 : 0, v27 = alive ? 0 : 0.3;
+      if (v26 > bv) { bv = v26; best = 26; } if (v27 > bv) best = 27;
+      return best;
+    }
+    verdict(s = this.state) {   // demo.js updateVerdict: majority of live cells whose best score > 0.3
+      const C = this.C, votes = new Array(26).fill(0); let nLive = 0;
+      for (let i = 0; i < this.H * this.W; i++) {
+        const b = i * C; if (!(s[b] > this.M.aliveThr)) continue; nLive++;
+        let best = 0, bv = s[b + C - 26]; for (let L = 1; L < 26; L++) if (s[b + C - 26 + L] > bv) { bv = s[b + C - 26 + L]; best = L; }
+        if (bv > 0.3) votes[best]++;
+      }
+      let best = 0; for (let L = 1; L < 26; L++) if (votes[L] > votes[best]) best = L;
+      return { nLive, best, frac: nLive ? votes[best] / nLive : 0, votes };
+    }
+  }
+  return { CH_GROUPS, LETTERS, L1_GROUPS, L2_GROUPS, chName, chGroup, decodeModel, sparsify, analyse, check, COLORS, CA };
+})();
+// </CA-CORE>
+
+
+// =====================================================================================================
+// §2  constants: semantic text, palette
+// =====================================================================================================
+const { CH_GROUPS, LETTERS, chName, chGroup, COLORS } = CACore;
+const D = 56;                                     // demo.js: D = 28 * 2
+const $ = id => document.getElementById(id);
+const hex = h => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
+// light / dark palettes: the arrays below are filled in place by applyPalette(), so every user keeps its reference
+const PAL = {
+  dark: { BG: '#0c0d0f', BASE: '#30343b', NEG: '#5f9fd9', POS_W: '#e0a860', NEG_W: '#5f9fd9', PADC: '#4a3428', STRUCT: '#8d8a84', INK: '#d9d6cf',
+          WB: '#39e6b0', SRCC: '#ff5ea8', RIM: '#4f545e', DIM3: '#3a3d42', CLIP: '#c0573a' },
+  light: { BG: '#f6f4ef', BASE: '#d3cec4', NEG: '#1f5fa8', POS_W: '#b8660b', NEG_W: '#1f5fa8', PADC: '#e6cdb9', STRUCT: '#8a857c', INK: '#1d1d1b',
+          WB: '#0a9e74', SRCC: '#c8106a', RIM: '#a8a399', DIM3: '#c9c4ba', CLIP: '#c0392b' } };
+const ACC_HEX = { image: '#d9d6cf', coord: '#6fa8c7', runlen: '#8fb996', clock: '#d0b15f', bits: '#b48ead', letters: '#d08770',
+  bitprop: '#b48ead', bitown: '#c9a6c4', halfplane: '#9aa3c9', bitlit: '#c58fb0', letterpass: '#a8705e', bitsrc: '#dcb0e0',
+  letterscore: '#e39a7c', unused: '#3a3d42', other: '#ff5555' };
+let LIGHT = document.documentElement.classList.contains('light');
+const BG = [0, 0, 0], BASE = [0, 0, 0], NEG = [0, 0, 0], POS_W = [0, 0, 0], NEG_W = [0, 0, 0], PADC = [0, 0, 0], STRUCT = [0, 0, 0], INK = [0, 0, 0],
+      WB = [0, 0, 0], SRCC = [0, 0, 0], RIM = [0, 0, 0], DIM3 = [0, 0, 0];
+const PAL_ARR = { BG, BASE, NEG, POS_W, NEG_W, PADC, STRUCT, INK, WB, SRCC, RIM, DIM3 };
+const ACC = {};
+function applyPalette() {
+  const P = PAL[LIGHT ? 'light' : 'dark'];
+  for (const k in PAL_ARR) PAL_ARR[k].splice(0, 3, ...hex(P[k]));
+  for (const k in ACC_HEX) { const c = hex(k === 'image' ? P.INK : k === 'unused' ? P.DIM3 : ACC_HEX[k]);
+    ACC[k] = LIGHT && k !== 'image' && k !== 'unused' ? c.map(v => v * 0.68) : c; }      // darker accents read on the light background
+}
+applyPalette();
+const CH_TEXT = {
+  image: 'grey level 0..1 written only by the page (font sample or brush). Alive test: ch0 > 0.1 of the cell itself. Never written by the network (split sizes [1, 73]).',
+  coord: 'distance(+1) to the top / bottom / left / right of the connected ink, max-propagated one cell per step (forward step exactly +1, backward −1.06, lateral −0.03).',
+  runlen: 'run length of contiguous ink to the left (LR) / above (UR), including the cell itself.',
+  clock: 'warm-up clock: steps since the cell came alive, reaches 20, then drifts slowly by noise (σ = 0.02/step); it is pulled back up only if it falls below 20. While < 20, bit sources are muted and letter scores suppressed.',
+  bits: 'feature bit = OR over all ink cells of a position/edge predicate, broadcast by leaky max-propagation (×0.975 per hop). A source cell holds 100–200 (≈100 in thick ink, up to ≈195 on 1-cell-thin strokes); "on" when ≥ 8.',
+  letters: 'letter score = relu((45 + naive-Bayes log-likelihood of the 40 bits) / 10), a scaled log-likelihood. Overwritten every step (exactly, when the old score ≥ 0). The demo colours a cell by the arg-max letter if ≥ 0.3.' };
+const G_TEXT = {
+  coord: 'ReLU max-tree (4 L1 + 2 L2 units per coordinate): new value = max of 4 neighbour claims. K = 600 offsets are by design; b3 = −600 removes them.',
+  runlen: 'relu(run(neighbour) − self + 1 + K) → copy → −K: new run = run of the left/upper neighbour + 1 (0 if not ink).',
+  clock: 'young = relu(20 − age), young1 = relu(19 − age): age += young − young1 (= +1 until 20). mute = relu(20 − age) silences every bit source.',
+  bitprop: 'max-tree with 4 claims 0.975 × neighbour: bit ← max over the 4 neighbours × 0.975 (leaky max-propagation).',
+  bitown: 'relu(bit at this cell): cancels the −self term inside the 4 max-tree units, so the source depends only on the neighbour pair maxima, not on the bit\'s own value.',
+  halfplane: 'violation detectors (> 0 when a predicate FAILS): x/y half-planes from U, D, L, R; N/S/W/E = ink on that side (not an edge); HR/VR = run too short.',
+  bitlit: '"off-ness" T = relu(1 − bit / 8): 1 when the bit is absent at this cell, 0 when ≥ 8.',
+  letterpass: 'L1 relu(score) → L2 copy → −1 into the same letter channel: erases the old score (letters are overwritten when the old score ≥ 0, not accumulated).',
+  bitsrc: 'relu(700 − 100·mute − 100·Σ violations − 0.5·Σ neighbour max-tree − own): net source = relu(100 − 0.5·(p_vert + p_horiz) − 100·mute − 100·Σ violations), independent of the bit\'s own value; new bit = max(p1, p2) + source, so a source cell holds 100–200 (≈100 in thick ink).',
+  letterscore: 'relu(b_L + Σ_k W[L,k]·T_k − 10·young) = relu((45 + naive-Bayes log-likelihood)/10) once age ≥ 20, with W[L,k] = (log(1−p) − log p)/10, written +1 into the letter channel.',
+  unused: 'all-zero weights and bias: computes nothing.' };
+const TAP_ARROW = ['↖', '↑', '↗', '←', '', '→', '↙', '↓', '↘'];
+const PHASES = ['input', 'gather', 'L1 conv', 'ReLU', 'L2 1×1', 'ReLU', 'L3 1×1', 'gate', 'residual', 'recolour'];
+const SPEEDS = [[8, 0.25], [6.4, 0.5], [4.4, 1], [3, 2], [2, 5], [1.4, 10], [1, 20], [0.7, 40], [0.4, Infinity]];   // [s per phase (twice the earlier pace), run rate in steps/s]
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fmt = v => typeof v !== 'number' ? String(v) : Number.isInteger(v) ? String(v) : Number.isFinite(v) ? String(Number(v.toPrecision(4))) : String(v);     // ≤ 4 significant digits, trailing zeros trimmed
+const banner = msg => { const b = $('banner'); b.style.display = 'block'; b.textContent += (b.textContent ? '\n' : '') + msg; };
+
+// =====================================================================================================
+// §3  load model + font samples
+// =====================================================================================================
+let M, S, A, ca, fontCtx;
+try {
+  const g = window.LETTERS_MODEL_GRAPH;
+  M = CACore.decodeModel(g); S = CACore.sparsify(M); A = CACore.analyse(M, S);
+  const errs = CACore.check(M, S, A);
+  if (errs.length) banner('Model / label mismatch — the semantic labels may not describe this model:\n• ' + errs.join('\n• '));
+} catch (e) { banner('Could not load ../models/model-graph.js (' + e.message + '). Serve the repository folder over http.'); throw e; }
+ca = new CACore.CA(M, S, D, D);
+const C = M.C, H1 = M.H1, H2 = M.H2;
+const used1 = A.L1.filter(u => u.g !== 'unused').length, used2 = A.L2.filter(u => u.g !== 'unused').length;
+const NNZ = [S.w1.length, S.w2.length, S.w3.length];
+$('sub').textContent = `3×3 conv → ReLU → 1×1 → ReLU → 1×1 · ${NNZ[0] + NNZ[1] + NNZ[2]} of ${(9 * C * H1 + H1 * H2 + H2 * (C - 1)).toLocaleString()} weights non-zero · from models/model-graph.js`;
+await new Promise((res, rej) => { const img = new Image(); img.onload = () => {
+  const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+  fontCtx = cv.getContext('2d', { willReadFrequently: true }); fontCtx.drawImage(img, 0, 0); res(); };
+  img.onerror = () => { banner('Could not load public/letters.png'); rej(); }; img.src = window.LETTER_SPRITE || 'public/letters.png'; });
+function sampleGray(L, s) {     // demo.js getDigitTF: blue channel / 255 of the 28x28 block (row = letter, column = sample)
+  const d = fontCtx.getImageData(s * 28, L * 28, 28, 28).data, a = new Float32Array(784);
+  for (let i = 0; i < 784; i++) a[i] = d[i * 4 + 2] / 255;
+  return a;
+}
+
+// =====================================================================================================
+// §4  layout: every node's 3D position
+// =====================================================================================================
+const G = 0.12, GX = -15.6, GL = GX - D * G / 2, GT = D * G / 2;          // grid cell size, centre x, left, top
+const cellPos = (x, y, out) => out.set(GL + (x + 0.5) * G, GT - (y + 0.5) * G, 0);
+// the 74-channel layout (patch, Δ and new state): small groups share the first row, big groups in rows of 8
+function layout74(step, gapX, gapY) {
+  const pos = []; let x = 0, y = 0, w = 0;
+  for (const [, lo, hi] of CH_GROUPS) if (hi - lo < 4) { for (let c = lo; c <= hi; c++) { pos[c] = [x, 0]; x += step; } x += gapX; }
+  w = x - gapX; y = step + gapY;
+  for (const [, lo, hi] of CH_GROUPS) if (hi - lo >= 4) {
+    for (let k = 0; k <= hi - lo; k++) pos[lo + k] = [(k % 8) * step, y + ((k / 8) | 0) * step];
+    y += Math.ceil((hi - lo + 1) / 8) * step + gapY; }
+  w = Math.max(w, 8 * step); const h = y - gapY;
+  return { pos, w, h };
+}
+const PC = 0.1, TS = 0.4;                                                   // patch: tap cell size, tile step
+const P74 = layout74(TS, 0.14, 0.24), PX = -10.0 + P74.w / 2;              // patch panel centre x
+const tilePos = (c, out) => out.set(PX - P74.w / 2 + P74.pos[c][0] + 0.15, P74.h / 2 - P74.pos[c][1] - 0.15, 0);
+const _tp = new THREE.Vector3();
+const patchCellPos = (c, tap, out) => { tilePos(c, _tp); return out.set(_tp.x + ((tap % 3) - 1) * PC, _tp.y - (((tap / 3) | 0) - 1) * PC, 0); };
+const O74 = layout74(0.3, 0.12, 0.2);
+const DX = 7.2 + O74.w / 2, NX = 11.6 + O74.w / 2, GATEX = (DX + O74.w / 2 + NX - O74.w / 2) / 2;
+const outPos = (cx, c, out) => out.set(cx - O74.w / 2 + O74.pos[c][0] + 0.15, O74.h / 2 - O74.pos[c][1] - 0.15, 0);
+
+const BIT0 = CH_GROUPS[4][1], LET0 = CH_GROUPS[5][1];
+const L1_BANDS = [
+  [['coord', u => [u.sub, u.ch - 1]], ['runlen', u => [0, u.ch - CH_GROUPS[2][1]]], ['clock', u => [0, ['young', 'young1', 'mute'].indexOf(u.name)]]],
+  [['bitprop', u => [(u.ch - BIT0) % 20, (((u.ch - BIT0) / 20) | 0) * 4 + u.sub]]],
+  [['bitown', u => [(u.ch - BIT0) % 20, ((u.ch - BIT0) / 20) | 0]]],
+  [['halfplane', (u, i) => [i % 13, (i / 13) | 0]]],
+  [['bitlit', u => [(u.ch - BIT0) % 20, ((u.ch - BIT0) / 20) | 0]]],
+  [['letterpass', u => [(u.ch - LET0) % 13, ((u.ch - LET0) / 13) | 0]]],
+  [['unused', (u, i) => [i % 20, (i / 20) | 0]], ['other', (u, i) => [i % 20, (i / 20) | 0]]]];
+const L2_BANDS = [
+  [['coord', u => [u.ch - 1, u.sub]], ['runlen', u => [0, u.ch - CH_GROUPS[2][1]]], ['clock', u => [0, u.sub]]],
+  [['bitprop', u => [(u.ch - BIT0) % 20, (((u.ch - BIT0) / 20) | 0) * 2 + u.sub]]],
+  [['bitsrc', u => [(u.ch - BIT0) % 20, ((u.ch - BIT0) / 20) | 0]]],
+  [['letterpass', u => [(u.ch - LET0) % 13, ((u.ch - LET0) / 13) | 0]]],
+  [['letterscore', u => [(u.ch - LET0) % 13, ((u.ch - LET0) / 13) | 0]]],
+  [['unused', (u, i) => [i % 20, (i / 20) | 0]], ['other', (u, i) => [i % 20, (i / 20) | 0]]]];
+const SP = 0.17;
+function layoutHidden(units, bands, cx) {     // -> positions[] and group boxes, panel centred at (cx, 0)
+  const loc = [], boxes = []; let y = 0, w = 0;
+  for (const band of bands) {
+    let x = 0, bh = 0;
+    for (const [g, place] of band) {
+      const us = units.filter(u => u.g === g); if (!us.length) continue;
+      let mc = 0, mr = 0;
+      us.forEach((u, i) => { const [c, r] = place(u, i); loc[u.h ?? u.j] = [x + c * SP, y + r * SP]; mc = Math.max(mc, c); mr = Math.max(mr, r); });
+      boxes.push({ g, x0: x, y0: y, x1: x + mc * SP, y1: y + mr * SP, units: us, first: x === 0 });
+      x += (mc + 1) * SP + 0.32; bh = Math.max(bh, (mr + 1) * SP);
+    }
+    if (bh) { w = Math.max(w, x - 0.32); y += bh + 0.44; }
+  }
+  const h = y - 0.44, ox = cx - w / 2, oy = h / 2;
+  const pos = loc.map(p => p && new THREE.Vector3(ox + p[0] + SP / 2, oy - p[1] - SP / 2, 0));
+  for (const b of boxes) { b.x0 += ox; b.x1 += ox + SP; b.y0 = oy - b.y0; b.y1 = oy - b.y1 - SP; }
+  return { pos, boxes, w, h };
+}
+const L1X = -2.4, L2X = 2.9;
+const LY1 = layoutHidden(A.L1, L1_BANDS, L1X), LY2 = layoutHidden(A.L2, L2_BANDS, L2X);
+
+// node ids: IN(c) patch channel, L1 unit, L2 unit, Δ(c) for c=1..C-1, NEW(c), GATE
+const IN = c => c, NL1 = h => C + h, NL2 = j => C + H1 + j, ND = c => C + H1 + H2 + c - 1, NN_ = c => C + H1 + H2 + C - 1 + c;
+const GATE = C + H1 + H2 + 2 * C - 1, NNODES = GATE + 1;
+const nodePos = new Array(NNODES);
+for (let c = 0; c < C; c++) { nodePos[IN(c)] = tilePos(c, new THREE.Vector3()); nodePos[NN_(c)] = outPos(NX, c, new THREE.Vector3()); }
+for (let c = 1; c < C; c++) nodePos[ND(c)] = outPos(DX, c, new THREE.Vector3());
+for (let h = 0; h < H1; h++) nodePos[NL1(h)] = LY1.pos[h];
+for (let j = 0; j < H2; j++) nodePos[NL2(j)] = LY2.pos[j];
+nodePos[GATE] = new THREE.Vector3(GATEX, 0, 0);
+const nodeGroup = id => id < C ? chGroup(id) : id < C + H1 ? A.L1[id - C].g : id < C + H1 + H2 ? A.L2[id - C - H1].g
+  : id < GATE ? chGroup(id < NN_(0) ? id - (C + H1 + H2) + 1 : id - NN_(0)) : 'gate';
+
+// =====================================================================================================
+// §5  scene: renderer, camera, meshes
+// =====================================================================================================
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });      // transparent: the page background (theme) shows through,
+renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setClearColor(0x000000, 0);   // and the big layer headers (#labelsBack) sit UNDER the strands
+$('stage').appendChild(renderer.domElement);
+const labelRenderer = new CSS2DRenderer({ element: $('labels') });
+const labelRendererBack = new CSS2DRenderer({ element: $('labelsBack') });
+const scene = new THREE.Scene(), backScene = new THREE.Scene();     // backScene holds only the layer-header CSS2D labels
+const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 400);         // near plane follows the orbit distance every frame (down to 0.001)
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.minDistance = 0.02; controls.maxDistance = 220; controls.zoomToCursor = true;
+const HOME = { pos: new THREE.Vector3(-0.6, 6.5, 47), tgt: new THREE.Vector3(-2.3, -0.3, 0) };
+camera.position.copy(HOME.pos); controls.target.copy(HOME.tgt);
+const tmpC = new THREE.Color(), tmpM = new THREE.Matrix4(), tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3();
+const setRGB = (mesh, i, r, g, b) => { tmpC.setRGB(r, g, b, THREE.SRGBColorSpace); mesh.setColorAt(i, tmpC); };
+function instanced(geo, n, place) {
+  const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff }), n);
+  for (let i = 0; i < n; i++) { place(i, tmpM); m.setMatrixAt(i, tmpM); setRGB(m, i, ...BASE); }
+  m.instanceMatrix.needsUpdate = true; scene.add(m); return m;
+}
+// (a) the grid
+const gridMesh = instanced(new THREE.BoxGeometry(G * 0.96, G * 0.96, 0.02), D * D,
+  (i, m) => m.makeTranslation(cellPos(i % D, (i / D) | 0, tmpV)));
+const frameGeo = (s) => new THREE.EdgesGeometry(new THREE.PlaneGeometry(s, s));
+const focusFrame = new THREE.LineSegments(frameGeo(G * 1.05), new THREE.LineBasicMaterial({ color: 0xe0462a }));
+const hoodFrame = new THREE.LineSegments(frameGeo(G * 3.05), new THREE.LineBasicMaterial({ color: 0x2b6cb0 }));
+scene.add(focusFrame, hoodFrame);
+const gridPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+// (b) the perception patch: 3x3 tap cells per channel
+const patchMesh = instanced(new THREE.BoxGeometry(PC * 0.9, PC * 0.9, 0.02), 9 * C,
+  (i, m) => m.makeTranslation(patchCellPos((i / 9) | 0, i % 9, tmpV)));
+// (c,d) hidden units; unused ones small
+const sph = r => new THREE.SphereGeometry(r, 12, 8);
+const l1Mesh = instanced(sph(0.058), H1, (i, m) => m.makeTranslation(nodePos[NL1(i)]).scale(tmpV.setScalar(A.L1[i].g === 'unused' ? 0.5 : 1)));
+const l2Mesh = instanced(sph(0.085), H2, (i, m) => m.makeTranslation(nodePos[NL2(i)]).scale(tmpV.setScalar(A.L2[i].g === 'unused' ? 0.5 : 1)));
+// (e) layer-3 output Δ (channels 1..C-1), gate, new state (all C channels)
+const dMesh = instanced(sph(0.075), C - 1, (i, m) => m.makeTranslation(nodePos[ND(i + 1)]));
+const nMesh = instanced(new THREE.BoxGeometry(0.2, 0.2, 0.02), C, (i, m) => m.makeTranslation(nodePos[NN_(i)]));
+const gateMat = new THREE.MeshBasicMaterial({ color: 0xd9d6cf, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false });
+const gateMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.5, O74.h + 0.6), gateMat);
+gateMesh.position.copy(nodePos[GATE]); scene.add(gateMesh);
+const gateEdge = new THREE.LineSegments(new THREE.EdgesGeometry(gateMesh.geometry), new THREE.LineBasicMaterial({ color: 0x6f6d68 }));
+// rims: an inverted hull behind every node, in a constant colour, so faded (unfocused) nodes keep a visible outline
+const rimMat = new THREE.MeshBasicMaterial({ side: THREE.BackSide });
+function rim(mesh, sc) { const r = new THREE.InstancedMesh(mesh.geometry, rimMat, mesh.count), m = new THREE.Matrix4(), S4 = new THREE.Matrix4().makeScale(sc, sc, sc);
+  for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, m); r.setMatrixAt(i, m.multiply(S4)); }
+  r.instanceMatrix.needsUpdate = true; r.raycast = () => {}; scene.add(r); return r; }
+[[l1Mesh, 1.32], [l2Mesh, 1.28], [dMesh, 1.3], [nMesh, 1.22], [patchMesh, 1.2]].forEach(([m, k]) => rim(m, k));
+gateEdge.position.copy(gateMesh.position); scene.add(gateEdge);
+// placeholder for ch0 in the Δ panel: the network has no output for it
+const ch0Slot = new THREE.LineSegments(frameGeo(0.16), new THREE.LineBasicMaterial({ color: 0x3a3d42 }));
+ch0Slot.position.copy(outPos(DX, 0, tmpV)); scene.add(ch0Slot);
+
+// =====================================================================================================
+// §6  connections: one merged line geometry (only non-zero weights + the structural paths) and one particle system
+// =====================================================================================================
+const K_GATHER = 0, K_W1 = 1, K_W2 = 2, K_W3 = 3, K_GATEIN = 4, K_DNEW = 5, K_RES = 6, K_CH0 = 7, K_RET = 8, K_NB = 9;
+const KIND_PHASE = [1, 2, 4, 6, 7, 8, 8, 8, 9, 9];
+const conns = [];      // {k, src, dst, w, tap, ch, a, b}
+const addConn = o => { conns.push(o); return conns.length - 1; };
+for (let h = 0; h < H1; h++) for (let k = S.st1[h]; k < S.st1[h + 1]; k++)
+  addConn({ k: K_W1, src: IN(S.ch1[k]), dst: NL1(h), w: S.w1[k], tap: S.tap1[k], ch: S.ch1[k], a: S.ch1[k], b: h });
+for (let j = 0; j < H2; j++) for (let k = S.st2[j]; k < S.st2[j + 1]; k++) addConn({ k: K_W2, src: NL1(S.src2[k]), dst: NL2(j), w: S.w2[k], a: S.src2[k], b: j });
+for (let c = 0; c < C - 1; c++) for (let k = S.st3[c]; k < S.st3[c + 1]; k++) addConn({ k: K_W3, src: NL2(S.src3[k]), dst: ND(c + 1), w: S.w3[k], a: S.src3[k], b: c + 1 });
+for (let tap = 0; tap < 9; tap++) addConn({ k: K_GATHER, src: -1, dst: -1, w: 1, tap });
+addConn({ k: K_GATEIN, src: IN(0), dst: GATE, w: 1 });
+for (let c = 1; c < C; c++) addConn({ k: K_DNEW, src: ND(c), dst: NN_(c), w: 1, ch: c });
+for (let c = 1; c < C; c++) addConn({ k: K_RES, src: IN(c), dst: NN_(c), w: 1, ch: c });
+addConn({ k: K_CH0, src: IN(0), dst: NN_(0), w: 1, ch: 0 });
+addConn({ k: K_RET, src: -1, dst: -1, w: 1 });
+for (let tap = 0; tap < 9; tap++) if (tap !== 4) addConn({ k: K_NB, src: -1, dst: -1, w: 1, tap });
+const NC = conns.length, SEG = 14;
+conns.forEach(cn => { cn.key = cn.k + ':' + (cn.k >= K_W1 && cn.k <= K_W3 ? nodeGroup(cn.dst) : ''); });
+// graph for path isolation (drawn connections + the gate's multiplicative effect on every Δ, not drawn)
+const inAdj = Array.from({ length: NNODES }, () => []), outAdj = Array.from({ length: NNODES }, () => []);
+conns.forEach((cn, i) => { if (cn.src >= 0) { outAdj[cn.src].push([cn.dst, i]); inAdj[cn.dst].push([cn.src, i]); } });
+for (let c = 1; c < C; c++) { outAdj[GATE].push([NN_(c), -1]); inAdj[NN_(c)].push([GATE, -1]); }
+
+const groupBox = (layer, g) => (layer === 1 ? LY1 : LY2).boxes.find(b => b.g === g);
+const gcY = (layer, g) => { const b = groupBox(layer, g); return b ? (b.y0 + b.y1) / 2 : 0; };
+const chGroupY = (cx74, c) => { const gr = CH_GROUPS.find(g => c >= g[1] && c <= g[2]); let s = 0;
+  for (let k = gr[1]; k <= gr[2]; k++) s += (cx74 === null ? tilePos(k, tmpV2) : outPos(cx74, k, tmpV2)).y; return s / (gr[2] - gr[1] + 1); };
+const cp = new Float32Array(NC * 12);      // 4 bezier control points per connection
+function setCtrl(i, p0, p1, p2, p3) { const o = i * 12; [p0, p1, p2, p3].forEach((p, k) => { cp[o + 3 * k] = p.x; cp[o + 3 * k + 1] = p.y; cp[o + 3 * k + 2] = p.z; }); }
+const V = () => new THREE.Vector3(), q0 = V(), q1 = V(), q2 = V(), q3 = V();
+const PANEL_TOP = Math.max(LY1.h, LY2.h, P74.h, D * G) / 2;
+function bundled(i, a, b, ya, yb, za = 0.35) {    // horizontal-tangent bezier pulled toward the group centroids
+  const d = b.x - a.x;
+  setCtrl(i, a, q1.set(a.x + d * 0.42, a.y + (ya - a.y) * 0.55, za), q2.set(b.x - d * 0.42, b.y + (yb - b.y) * 0.55, za), b);
+}
+function geomFor(i) {
+  const cn = conns[i];
+  switch (cn.k) {
+    case K_W1: return bundled(i, patchCellPos(cn.ch, cn.tap, q0), q3.copy(nodePos[cn.dst]), chGroupY(null, cn.ch), gcY(1, A.L1[cn.b].g));
+    case K_W2: return bundled(i, q0.copy(nodePos[cn.src]), q3.copy(nodePos[cn.dst]), gcY(1, A.L1[cn.a].g), gcY(2, A.L2[cn.b].g));
+    case K_W3: return bundled(i, q0.copy(nodePos[cn.src]), q3.copy(nodePos[cn.dst]), gcY(2, A.L2[cn.a].g), chGroupY(DX, cn.b));
+    case K_DNEW: return bundled(i, q0.copy(nodePos[cn.src]), q3.copy(nodePos[cn.dst]), nodePos[cn.src].y, nodePos[cn.dst].y, 0.15);
+    case K_RES: case K_CH0: { patchCellPos(cn.ch, 4, q0); q3.copy(nodePos[cn.dst]); const lo = -PANEL_TOP - 1.2 - (cn.ch % 8) * 0.03;
+      return setCtrl(i, q0, q1.set(q0.x + 5, lo, -1.6), q2.set(q3.x - 4, lo, -1.6), q3); }
+    case K_GATEIN: { patchCellPos(0, 4, q0); q3.set(GATEX, O74.h / 2 + 0.3, 0); const hi = PANEL_TOP + 1.0;
+      return setCtrl(i, q0, q1.set(q0.x + 3, hi, 0.9), q2.set(q3.x - 3, hi, 0.9), q3); }
+    case K_GATHER: { const fx = focus.x + (cn.tap % 3) - 1, fy = focus.y + ((cn.tap / 3) | 0) - 1; cellPos(fx, fy, q0); q0.z = 0.02;
+      patchCellPos(0, cn.tap, q3); return setCtrl(i, q0, q1.set(q0.x + 2.5, q0.y, 1.2), q2.set(q3.x - 2.5, q3.y, 1.2), q3); }
+    case K_RET: { q0.set(NX, O74.h / 2 + 0.2, 0); cellPos(focus.x, focus.y, q3); q3.z = 0.03; const hi = PANEL_TOP + 3.2;
+      return setCtrl(i, q0, q1.set(q0.x - 4, hi, 3.0), q2.set(q3.x + 4, hi, 3.0), q3); }
+    case K_NB: { cellPos(focus.x, focus.y, q0); cellPos(focus.x + (cn.tap % 3) - 1, focus.y + ((cn.tap / 3) | 0) - 1, q3);
+      return setCtrl(i, q0, q1.lerpVectors(q0, q3, 0.33).setZ(0.25), q2.lerpVectors(q0, q3, 0.66).setZ(0.25), q3); }
+  }
+}
+const focus = { x: 28, y: 28 };
+// line geometry
+const NV = NC * SEG * 2;
+const lPos = new Float32Array(NV * 3), lCol = new Float32Array(NV * 3), lBase = new Float32Array(NV), lIso = new Float32Array(NV).fill(1),
+      lPh = new Float32Array(NV), lU = new Float32Array(NV), lDash = new Float32Array(NV);
+const maxW = [0, 0, 0, 0]; conns.forEach(cn => { if (cn.k >= K_W1 && cn.k <= K_W3) maxW[cn.k] = Math.max(maxW[cn.k], Math.abs(cn.w)); });
+function writeLine(i) {
+  const o = i * 12, cn = conns[i];
+  for (let s = 0; s < SEG; s++) for (let e = 0; e < 2; e++) {
+    const t = (s + e) / SEG, u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t, v = (i * SEG + s) * 2 + e;
+    for (let k = 0; k < 3; k++) lPos[v * 3 + k] = a * cp[o + k] + b * cp[o + 3 + k] + c * cp[o + 6 + k] + d * cp[o + 9 + k];
+    lU[v] = t;
+  }
+  const isW = cn.k >= K_W1 && cn.k <= K_W3;
+  const col = isW ? (cn.w > 0 ? POS_W : NEG_W) : cn.k === K_GATHER ? SRCC : cn.k === K_RET || cn.k === K_NB ? WB : cn.k === K_CH0 || cn.k === K_GATEIN ? INK : STRUCT;
+  const diag = cn.k === K_NB && cn.tap % 2 === 0;      // diagonal taps exist only on ch0 (edge tests): no hidden state moves diagonally
+  const base = isW ? 0.06 + 0.4 * Math.log1p(Math.abs(cn.w)) / Math.log1p(maxW[cn.k]) : cn.k === K_RES ? 0.05 : cn.k === K_GATHER || cn.k === K_RET || cn.k === K_NB ? (diag ? 0.3 : 0.55) : diag ? 0.1 : 0.22;
+  for (let v = i * SEG * 2; v < (i + 1) * SEG * 2; v++) {
+    lCol.set(col, v * 3); lBase[v] = base; lPh[v] = KIND_PHASE[cn.k]; lDash[v] = (cn.k === K_CH0 || cn.k === K_GATEIN || cn.k === K_RET || diag) ? 1 : 0; }
+}
+for (let i = 0; i < NC; i++) { geomFor(i); writeLine(i); }
+const lineGeo = new THREE.BufferGeometry();
+const lAttr = (name, arr, n) => { const a = new THREE.BufferAttribute(arr, n); lineGeo.setAttribute(name, a); return a; };
+const linePosA = lAttr('position', lPos, 3); lAttr('aCol', lCol, 3); lAttr('aBase', lBase, 1);
+const lineIsoA = lAttr('aIso', lIso, 1); lAttr('aPh', lPh, 1); lAttr('aU', lU, 1); lAttr('aDash', lDash, 1);
+const lineUni = { uPhase: { value: 0 }, uRun: { value: 0 } };
+const lineMat = new THREE.ShaderMaterial({ uniforms: lineUni, transparent: true, depthWrite: false,
+  vertexShader: `attribute vec3 aCol; attribute float aBase; attribute float aIso; attribute float aPh; attribute float aU; attribute float aDash;
+    uniform float uPhase; uniform float uRun; varying vec3 vCol; varying float vA; varying float vU; varying float vDash;
+    void main() { float act = uRun > 0.5 ? 0.6 : (abs(aPh - uPhase) < 0.5 ? 1.0 : 0.0);
+      vA = aBase * aIso * (1.0 + 1.3 * act); vCol = aCol; vU = aU; vDash = aDash;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `varying vec3 vCol; varying float vA; varying float vU; varying float vDash;
+    void main() { if (vDash > 0.5 && fract(vU * 70.0) > 0.55) discard; gl_FragColor = vec4(vCol, min(vA, 0.95)); }` });
+const lines = new THREE.LineSegments(lineGeo, lineMat); lines.frustumCulled = false; lineMat.visible = false; scene.add(lines);   // picking only
+// display: LineSegments2 ribbons in four width tiers (|w| tertiles of each layer, and the structural paths), additive glow.
+// Colour = sign colour × opacity, so isolation and the active phase are applied by scaling the colours.
+const FAT_W = [1, 1.8, 3, 1.4], FAT_A = [0.14, 0.24, 0.36, 0.3];   // width (px) and opacity per tier
+const tierOf = cn => cn.k < K_W1 || cn.k > K_W3 ? 3 : Math.min(2, Math.floor(3 * Math.log1p(Math.abs(cn.w)) / Math.log1p(maxW[cn.k]) - 1e-9));
+const fat = FAT_W.map((w, t) => {
+  const idx = []; conns.forEach((cn, i) => { if (tierOf(cn) === t) idx.push(i); });
+  const geo = new LineSegmentsGeometry(), pos = new Float32Array(idx.length * SEG * 6), col = new Float32Array(idx.length * SEG * 6);
+  const mat = new LineMaterial({ linewidth: w, vertexColors: true, transparent: true, opacity: FAT_A[t], depthWrite: false, worldUnits: false });   // normal blending: hues stay amber / blue
+  const obj = new LineSegments2(geo, mat); obj.frustumCulled = false; scene.add(obj);
+  return { idx, geo, pos, col, mat, obj };
+});
+function fatPositions(t) { const F = fat[t]; F.idx.forEach((i, n) => F.pos.set(lPos.subarray(i * SEG * 6, (i + 1) * SEG * 6), n * SEG * 6)); F.geo.setPositions(F.pos); F.geo.setColors(F.col); }
+const toLin = c => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+const lColLin = lCol.map(toLin), BGL = BG.map(toLin);
+function relin() { lColLin.set(lCol.map(toLin)); BGL.splice(0, 3, ...BG.map(toLin)); }
+const lev = new Float32Array(10);
+function stepLev(dt) { let moving = false; const k = reduceMotion ? 1 : 1 - Math.exp(-dt * 3.5);
+  for (let p = 0; p < 10; p++) { const t = runMode ? 0.6 : p === phase ? 1 : 0, d = t - lev[p]; if (Math.abs(d) > 0.004) { lev[p] += d * k; moving = true; } else lev[p] = t; } return moving; }
+function fatColours() {
+  for (const F of fat) { const a = F.geo.attributes.instanceColorStart; const arr = a ? a.data.array : F.col;
+    F.idx.forEach((i, n) => { const cn = conns[i], on = lev[KIND_PHASE[cn.k]];
+      const v0 = i * SEG * 2, iso = lIso[v0], k = Math.min(1, iso) * (iso > 1 ? 1 : 0.7 + 0.3 * on), c = lCol;     // active phase / isolated path: full hue; else 70 %; faded: toward the background
+      for (let sg = 0; sg < SEG; sg++) { const o = (n * SEG + sg) * 6, dash = lDash[v0] && sg % 2 ? 0 : 1;
+        for (let q = 0; q < 3; q++) arr[o + q] = arr[o + 3 + q] = BGL[q] + (lColLin[v0 * 3 + q] - BGL[q]) * k * dash; } });
+    if (a) a.data.needsUpdate = true; }
+}
+fat.forEach((F, t) => fatPositions(t));       // colours are filled by the main loop (fatPhase = −1)
+// ---- overview: one AGGREGATE strand per (layer, source group, target group, sign), labelled with its weight count and Σ|w|.
+// Each aggregate stands for real non-zero weights only (its count); per-weight strands appear when zoomed in or when a node is isolated.
+const aggs = (() => {
+  const m = new Map(), cen = new Map();
+  const add = (key, p, w) => { let a = m.get(key); if (!a) m.set(key, a = { n: 0, sw: 0, sumw: 0, pos: w > 0, src: V(), dst: V(), ns: 0, nd: 0, kind: key[0] }); a.n++; a.sw += Math.abs(w); a.sumw += w; return a; };
+  for (const cn of conns) { if (cn.k < K_W1 || cn.k > K_W3) continue;
+    const sg = cn.k === K_W1 ? 'ch:' + chGroup(cn.ch) : cn.k === K_W2 ? 'l1:' + A.L1[cn.a].g : 'l2:' + A.L2[cn.a].g;
+    const dg = cn.k === K_W1 ? 'l1:' + A.L1[cn.b].g : cn.k === K_W2 ? 'l2:' + A.L2[cn.b].g : 'd:' + chGroup(cn.b);
+    const a = add(cn.k + '|' + sg + '|' + dg + '|' + (cn.w > 0 ? '+' : '−'), null, cn.w); a.sg = sg; a.dg = dg; a.k = cn.k;
+    a.src.add(cn.k === K_W1 ? tilePos(cn.ch, tmpV) : nodePos[cn.src]); a.ns++; a.dst.add(nodePos[cn.dst]); a.nd++; }
+  return [...m.values()].map(a => { a.src.multiplyScalar(1 / a.ns); a.dst.multiplyScalar(1 / a.nd); return a; });
+})();
+const aggMax = Math.max(...aggs.map(a => a.sw));
+const aggFat = aggs.map(a => {
+  const d = a.dst.x - a.src.x, c = (a.pos ? POS_W : NEG_W).map(toLin), off = a.pos ? 0.05 : -0.05, pos = [], col = [];
+  const P = t => { const u = 1 - t; return [0, 1, 2].map(k => { const p0 = a.src.getComponent(k), p3 = a.dst.getComponent(k) + (k === 1 ? off : 0);
+    const p1 = k === 0 ? p0 + d * 0.42 : k === 2 ? 0.4 : p0, p2 = k === 0 ? p3 - d * 0.42 : k === 2 ? 0.4 : p3; return u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3; }); };
+  for (let sg = 0; sg < SEG; sg++) { pos.push(...P(sg / SEG), ...P((sg + 1) / SEG)); col.push(...c, ...c); }
+  const geo = new LineSegmentsGeometry(); geo.setPositions(pos); geo.setColors(col); a.geo = geo;
+  const mat = new LineMaterial({ linewidth: Math.min(5, Math.max(1, 1 + 4 * Math.log1p(a.sw) / Math.log1p(aggMax))), vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false, worldUnits: false });
+  const obj = new LineSegments2(geo, mat); obj.frustumCulled = false; scene.add(obj); a.mid = V().lerpVectors(a.src, a.dst, 0.5); return { mat, obj };
+});
+function aggColours() { for (const a of aggs) { const c = (a.pos ? POS_W : NEG_W).map(toLin), col = []; for (let k = 0; k < SEG * 2; k++) col.push(...c); a.geo.setColors(col); } }
+let detail = null;
+function setDetail(on) {      // per-weight strands (zoomed in / isolating) or aggregates (overview)
+  if (detail === on) return; detail = on;
+  for (const F of fat) F.obj.visible = on || F === fat[3]; for (const F of aggFat) F.obj.visible = !on; for (const L of aggLabels) L.hide = on; labelsDirty = true;
+}
+let fatPhase = -1, fatRun = -1;
+// particles: one per connection, evaluated on the GPU along the same bezier
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NC * 3), 3));
+const pAttr = (name, arr, n) => { const a = new THREE.BufferAttribute(arr, n); pGeo.setAttribute(name, a); return a; };
+const pCP = [0, 1, 2, 3].map(k => { const arr = new Float32Array(NC * 3); return pAttr('aP' + k, arr, 3); });
+pAttr('aBoost', Float32Array.from(conns, cn => cn.k === K_RET || cn.k === K_NB ? 2.0 : cn.k === K_GATHER ? 1.7 : cn.k === K_DNEW || cn.k === K_RES || cn.k === K_CH0 ? 1.3 : 1), 1);
+const pCol = pAttr('aCol', new Float32Array(NC * 3), 3), pMag = pAttr('aMag', new Float32Array(NC), 1),
+      pIso = pAttr('aIso', new Float32Array(NC).fill(1), 1);
+pAttr('aPh', Float32Array.from(conns, cn => KIND_PHASE[cn.k]), 1);
+pAttr('aSeed', Float32Array.from(conns, (cn, i) => ((i * 0.618034) % 1)), 1);
+function writeParticleCtrl(i) { for (let k = 0; k < 4; k++) pCP[k].array.set(cp.subarray(i * 12 + 3 * k, i * 12 + 3 * k + 3), i * 3); }
+for (let i = 0; i < NC; i++) writeParticleCtrl(i);
+const pUni = { uPhase: { value: 0 }, uT: { value: 0 }, uRun: { value: 0 }, uTime: { value: 0 }, uScale: { value: 600 }, uDark: { value: 1 } };
+const pMat = new THREE.ShaderMaterial({ uniforms: pUni, transparent: true, depthWrite: false,
+  vertexShader: `attribute vec3 aP0; attribute vec3 aP1; attribute vec3 aP2; attribute vec3 aP3; attribute vec3 aCol;
+    attribute float aMag; attribute float aIso; attribute float aPh; attribute float aSeed; attribute float aBoost;
+    uniform float uPhase; uniform float uT; uniform float uRun; uniform float uTime; uniform float uScale; uniform float uTrail; varying vec3 vCol; varying float vA;
+    void main() {
+      float on = uRun > 0.5 ? 1.0 : (abs(aPh - uPhase) < 0.5 ? 1.0 : 0.0);
+      float t0 = uRun > 0.5 ? fract(uTime * 0.15 + aSeed) : clamp((uT - aSeed * 0.3) / 0.62, 0.0, 1.0);
+      float t = clamp(t0 * t0 * (3.0 - 2.0 * t0) - uTrail * 0.035, 0.0, 1.0);      // eased; trailing copies lag behind
+      float s = 1.0 - t;
+      vec3 p = s * s * s * aP0 + 3.0 * s * s * t * aP1 + 3.0 * s * t * t * aP2 + t * t * t * aP3;
+      vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
+      float vis = on * step(1e-6, aMag) * aIso * smoothstep(0.0, 0.06, t) * (1.0 - smoothstep(0.9, 1.0, t));
+      vA = min(1.0, vis * (0.45 + 0.75 * aMag) * aBoost) * (1.0 - 0.33 * uTrail); vCol = aCol;
+      gl_PointSize = vis > 0.001 ? min(48.0, (0.05 + 0.13 * aMag) * (0.75 + 0.35 * aBoost) * (1.0 - 0.22 * uTrail) * uScale / -mv.z) : 0.0; }`,
+  fragmentShader: `uniform float uDark; uniform float uTrail; varying vec3 vCol; varying float vA;
+    void main() { float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard;
+      float core = 1.0 - smoothstep(0.0, 0.2, r), glow = 1.0 - smoothstep(0.1, 0.5, r);       // bright head + soft glow
+      vec3 c = mix(vCol, vec3(1.0), core * 0.55 * uDark * (1.0 - uTrail * 0.5));
+      gl_FragColor = vec4(c, vA * clamp(glow * 0.75 + core, 0.0, 1.0)); }` });
+pUni.uTrail = { value: 0 };
+const particles = new THREE.Points(pGeo, pMat); particles.frustumCulled = false; particles.visible = !reduceMotion; scene.add(particles);
+const trails = [1, 2].map(k => { const m = pMat.clone(); m.uniforms = { ...pUni, uTrail: { value: k } }; m.blending = LIGHT ? THREE.NormalBlending : THREE.AdditiveBlending; const o = new THREE.Points(pGeo, m); o.frustumCulled = false; o.visible = !reduceMotion; scene.add(o); return o; });
+function refocusGeometry() {      // the gather, return and neighbour paths follow the focused cell
+  for (let i = 0; i < NC; i++) { const k = conns[i].k; if (k === K_GATHER || k === K_RET || k === K_NB) { geomFor(i); writeLine(i); writeParticleCtrl(i); } }
+  linePosA.needsUpdate = true; lineGeo.boundingSphere = null; pCP.forEach(a => a.needsUpdate = true); if (typeof fat !== 'undefined') { fatPositions(3); fatPhase = -1; }
+  focusFrame.position.copy(cellPos(focus.x, focus.y, tmpV)).setZ(0.03); hoodFrame.position.copy(tmpV);
+  nbLabel.position.copy(cellPos(focus.x + 1, focus.y - 1, tmpV)).setZ(0.3);
+  padLabels.forEach((l, k) => l.visible = false); let n = 0;
+  for (let tap = 0; tap < 9; tap++) { const x = focus.x + (tap % 3) - 1, y = focus.y + ((tap / 3) | 0) - 1;
+    if (x < 0 || y < 0 || x >= D || y >= D) { const l = padLabels[n++]; cellPos(x, y, l.position); l.visible = true; } }
+}
+
+const KMAX = 16, kernMesh = instanced(new THREE.BoxGeometry(0.085, 0.085, 0.01), KMAX * 9, (i, m) => m.makeScale(0, 0, 0));
+const kernEdges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(0.085, 0.085)), new THREE.LineBasicMaterial({ color: 0x3a3d42 }));
+let kernUnit = -2;
+function showKernel(h) {      // the unit's non-zero 3×3 slices as heat tiles just left of the layer-1 panel, zero taps as dark empty cells
+  if (h === kernUnit) return; kernUnit = h;
+  const u = h >= 0 ? A.L1[h] : null, chans = u ? [...new Set(u.ins.map(e => e.c))].slice(0, KMAX) : [], m = u ? Math.max(...u.ins.map(e => Math.abs(e.w))) : 1;
+  const p0 = u ? nodePos[NL1(h)] : null, x0 = L1X - LY1.w / 2 - 0.35;
+  for (let s = 0; s < KMAX; s++) for (let tap = 0; tap < 9; tap++) { const i = s * 9 + tap;
+    if (s >= chans.length) { kernMesh.setMatrixAt(i, tmpM.makeScale(0, 0, 0)); continue; }
+    const e = u.ins.find(e => e.c === chans[s] && e.tap === tap), x = x0 - s * 0.32 + ((tap % 3) - 1) * 0.095, y = p0.y - (((tap / 3) | 0) - 1) * 0.095;
+    kernMesh.setMatrixAt(i, tmpM.makeTranslation(x, y, 0.25).scale(tmpV.setScalar(e ? 1 : 0.55)));
+    const c = e ? (e.w > 0 ? POS_W : NEG_W) : DIM3, t = e ? 0.3 + 0.7 * Math.abs(e.w) / m : 1;
+    setRGB(kernMesh, i, BASE[0] + (c[0] - BASE[0]) * t, BASE[1] + (c[1] - BASE[1]) * t, BASE[2] + (c[2] - BASE[2]) * t); }
+  kernMesh.instanceMatrix.needsUpdate = true; kernMesh.instanceColor.needsUpdate = true;
+  kernMesh.computeBoundingSphere();      // the tiles start at scale 0 at the origin: refresh the bounds, or three.js culls (and can't pick) them once the origin is off screen
+  kernLbl.obj.visible = !!u; if (u) { kernLbl.obj.position.set(x0 + 0.12, p0.y + 0.2, 0.25); kernLbl.el.innerHTML = `W1 slices of L1#${h}<small>${chans.map(c => chName(c)).join(' · ')} · 3×3 each</small>`; }
+}
+
+// =====================================================================================================
+// §7  labels (CSS2D) with level of detail and overlap culling
+// =====================================================================================================
+const labels = [];   // {obj, lod, pri, el}
+function label(html, pos, cls, lod, center = [0.5, 0.5], onClick) {
+  const el = document.createElement('div'); el.className = 'lbl ' + (cls || ''); el.innerHTML = html;
+  const o = new CSS2DObject(el); o.position.copy(pos); o.center.set(...center); (cls === 'layer' ? backScene : scene).add(o);
+  if (!onClick) el.style.pointerEvents = 'none';
+  if (onClick) { el.addEventListener('click', e => { e.stopPropagation(); onClick(); });
+    el.addEventListener('pointerenter', () => { hoverSel = onClick.ids; refreshIso(); }); el.addEventListener('pointerleave', () => { hoverSel = null; refreshIso(); }); }
+  el.addEventListener('pointermove', e => hovFeed(e, 'lbl:' + labels.indexOf(L), () => hovLabelHTML(L, onClick), el));
+  el.addEventListener('pointerleave', hovHide); el.addEventListener('click', hovHide);
+  const lines = html.split('<br>').length + (html.includes('<small>') ? 1 : 0);
+  const L = { onClick, obj: o, cls: cls || '', lod, el, pri: lod * 1000 + labels.length, cw: cls === 'layer' ? 24 : 0, ch: lines * 13 }; labels.push(L);
+  if (cls === 'layer' && html.includes('<small>')) {      // header: full form, and a one-line short form used when headers would touch
+    const [t, sub] = html.split('<small>'), first = sub.replace('</small>', '').split('<br>')[0].split(' · ')[0];
+    L.full = html; L.short = `${t}<small>${first}</small>`; L.shortCw = Math.max(t.length, first.length); L.mode = 'full';
+    L.hovTxt = (t + ' · ' + sub.replace(/<br>/g, ' · ').replace(/<[^>]+>/g, '')).replace(/<[^>]+>/g, ''); el.style.pointerEvents = 'auto'; }
+  return L;
+}
+const aggLabels = [];
+const aggText = a => `aggregate of ${a.n} real weight${a.n > 1 ? 's' : ''} (${a.pos ? 'positive' : 'negative'}) · ${a.sg.split(':')[1]} → ${a.dg.split(':')[1]} · Σ|w| ${fmt(a.sw)}`;
+function aggAt(ev) { if (detail) return null; let best = null, bd = 28; for (const a of aggs) { tmpV.copy(a.mid).project(camera); const x = (tmpV.x * 0.5 + 0.5) * innerWidth, y = (-tmpV.y * 0.5 + 0.5) * innerHeight, d = Math.hypot(x - ev.clientX, y - ev.clientY); if (d < bd) { bd = d; best = a; } } return best; }
+const zoomTo = k => { const f = () => view_(k); f.ids = null; return f; };
+const kernLbl = label('', tmpV.set(0, 0, 0), 'grp', 0, [1, 0]); kernLbl.pad = true; kernLbl.obj.visible = false;
+const padLabels = Array.from({ length: 5 }, () => { const l = label('0 pad', tmpV.set(0, 0, 0), 'pad', 0); l.pad = true; return l.obj; });
+const groupLabels = [];
+const own = (f, L) => { L.owner = f; return L; };   // item label belongs to a group: shown (and wins) while that group is hovered / selected
+const nbLabel = label('dashed diagonals: ink (ch0) only', tmpV.set(0, 0, 0), 'item', 2, [0, 1]).obj;          // updated with the group max each trace
+const sel = ids => { const f = () => { stickySel = ids; refreshIso(); showGroupInfo(f.info); frameIds(ids); }; f.ids = ids; return f; };
+// layer titles
+const top = PANEL_TOP + 0.55;
+label(`the grid<small>${D}×${D} cells · ${C} channels each<br>coloured as the demo</small>`, tmpV.set(GX, top + 0.2, 0), 'layer', 0, [0.5, 1], zoomTo('grid'));
+label(`perception<small>3×3×${C} patch<br>SAME zero padding</small>`, tmpV.set(PX, top, 0), 'layer', 0, [0.5, 1], zoomTo('patch'));
+label(`layer 1 · conv 3×3<small>W1 ${M.shapes.W1.join('×')}<br>${NNZ[0]} non-zero<br>${used1}/${H1} units used · ReLU</small>`, tmpV.set(L1X, top, 0), 'layer', 0, [0.5, 1], Object.assign(() => { afOpenView(); view_('l1'); }, { ids: null }));
+label(`layer 2 · conv 1×1<small>W2 ${M.shapes.W2.join('×')}<br>${NNZ[1]} non-zero<br>${used2}/${H2} units used · ReLU</small>`, tmpV.set(L2X, top, 0), 'layer', 0, [0.5, 1], zoomTo('l2'));
+label(`layer 3 · Δ<small>W3 ${M.shapes.W3.join('×')}<br>${NNZ[2]} non-zero<br>no activation</small>`, tmpV.set(DX, top, 0), 'layer', 0, [0.5, 1], zoomTo('out'));
+const gateLbl = label('gate', tmpV.set(GATEX, -O74.h / 2 - 0.45, 0), 'layer', 0, [0.5, 0]);
+label(`new state<small>ch0 copied<br>ch1..${C - 1} = old + gated Δ</small>`, tmpV.set(NX, top, 0), 'layer', 0, [0.5, 1], zoomTo('out'));
+label('ch0: no output (split [1, ' + (C - 1) + '])', outPos(DX, 0, tmpV).add(tmpV2.set(-0.12, 0.2, 0)), 'item', 1, [0, 1]);
+label('residual: ch1..' + (C - 1) + ' old values  ·  ch0 copied unchanged', tmpV.set((PX + NX) / 2, -PANEL_TOP - 1.25, -1.6), 'item', 1);
+label('alive test (pre-step ch0 > 0.1)', tmpV.set((PX + GATEX) / 2, PANEL_TOP + 1.0, 0.9), 'item', 1);
+// channel-group labels on the patch, Δ and new panels; item labels per channel
+for (const [gid, lo, hi, txt] of CH_GROUPS) {
+  const ids = []; for (let c = lo; c <= hi; c++) ids.push(IN(c));
+  const f = sel(ids); f.info = { kind: 'chgroup', gid, lo, hi, txt };
+  const leftOf = lo === 0 || hi - lo >= 4;
+  const gL = leftOf ? label(txt, tilePos(lo, tmpV).add(tmpV2.set(-0.24, 0, 0)), 'grp', 1, [1, 0.5], f) : label(txt, tilePos(lo, tmpV).add(tmpV2.set(-0.16, 0.2, 0)), 'grp', 1, [0, 1], f);
+  gL.ch = 26; groupLabels.push({ L: gL, kind: 'ch', gid, lo, hi, txt });
+  const dids = []; for (let c = Math.max(1, lo); c <= hi; c++) dids.push(ND(c), NN_(c));
+  if (lo > 0) { const fd = sel(dids); fd.info = f.info; own(f, label(txt.split(' ')[0], outPos(DX, lo, tmpV).add(tmpV2.set(-0.12, 0.16, 0)), '', 2, [0, 1], fd)); }
+  for (let c = lo; c <= hi; c++) {
+    own(f, label(chName(c), tilePos(c, tmpV).add(tmpV2.set(0, -0.19, 0)), 'item', 2, [0.5, 0]));
+    if (gid === 'letters' || c < BIT0) own(f, label(chName(c), outPos(NX, c, tmpV).add(tmpV2.set(0.13, 0, 0)), 'item', 2, [0, 0.5]));
+  }
+}
+for (const [layer, LY] of [[1, LY1], [2, LY2]]) for (const b of LY.boxes) {
+  const ids = b.units.map(u => layer === 1 ? NL1(u.h) : NL2(u.j)), f = sel(ids);
+  f.info = { kind: 'ugroup', layer, g: b.g, n: ids.length };
+  const gL = b.first ? label(b.g, tmpV.set(b.x0 - 0.1, b.y0 - SP / 2, 0), 'grp', 1, [1, 0.5], f) : label(b.g, tmpV.set(b.x0 - 0.04, b.y0 + 0.03, 0), 'grp', 1, [0, 1], f);
+  gL.ch = 26; groupLabels.push({ L: gL, kind: 'u', layer, g: b.g, n: ids.length, units: b.units });
+  if (layer === 1 && (b.g === 'halfplane' || b.g === 'clock')) for (const u of b.units) own(f, label(u.name, tmpV.copy(nodePos[NL1(u.h)]).add(tmpV2.set(0, -0.09, 0)), 'item', 2, [0.5, 0]));
+  if (b.g === 'coord' && layer === 1) for (let r = 0; r < 4; r++) own(f, label('UDLR'[r], tmpV.set(b.x0 - 0.1, b.y0 - (r + 0.5) * SP, 0), 'item', 2, [1, 0.5]));
+  if (b.g === 'letterscore' || (b.g === 'letterpass' && layer === 1)) for (const u of b.units) own(f, label(chName(u.ch), tmpV.copy(nodePos[layer === 1 ? NL1(u.h) : NL2(u.j)]).add(tmpV2.set(0, -0.09, 0)), 'item', 2, [0.5, 0]));
+}
+labels.sort((a, b) => a.pri - b.pri);
+const lodRects = new Float32Array(labels.length * 4);
+function rectHits(x, y, w, h, n) { for (let k = 0; k < n; k++) { const r = k * 4; if (x < lodRects[r + 2] && x + w > lodRects[r] && y < lodRects[r + 3] && y + h > lodRects[r + 1]) return true; } return false; }
+let ovPrev = null;
+function updateLabels() {     // overview gating + distance LOD + greedy overlap culling in screen space
+  const W = innerWidth, Hh = innerHeight; let n = 0;
+  const act = hoverSel || stickySel, ov = !act && camera.position.distanceTo(controls.target) >= 0.55 * HOME.pos.distanceTo(HOME.tgt);
+  if (ov !== ovPrev) { ovPrev = ov; document.body.classList.toggle('ov', ov); for (const g of groupLabels) g.L.ch = ov ? 13 : 26; }
+  const actHas = L => act && L.owner && (L.owner.ids === act || (L.owner.ids && L.owner.ids.some(i => act.includes(i))));
+  const order = act ? [...labels.filter(L => L.lod === 0), ...labels.filter(L => L.lod > 0 && actHas(L)), ...labels.filter(L => L.lod > 0 && !actHas(L))] : labels;
+  for (const L of order) {
+    const o = L.obj; if (L.pad) continue;
+    if (L.hide) { o.visible = false; L.was = false; continue; }
+    const dist = camera.position.distanceTo(o.position), mine = actHas(L);
+    let vis = L.lod === 0 || mine || (ov ? L.cls === 'grp' && L.lod === 1 : (L.lod === 1 && dist < 62) || (L.lod === 2 && dist < 18));
+    if (vis) {      // layer titles (lod 0, sorted first) are never hidden, but block the space they occupy
+      tmpV.copy(o.position).project(camera);
+      if (tmpV.z > 1) vis = L.lod === 0; else {
+        const sx = (tmpV.x * 0.5 + 0.5) * W, sy = (-tmpV.y * 0.5 + 0.5) * Hh;
+        let w = (L.cw || L.el.textContent.length) * 6.2 + 6, h = L.ch || 12, x = sx - w * o.center.x, y = sy - h * o.center.y;
+        if (L.full) {   // layer headers: never hidden; real DOM rects (after the previous render) decide full / short / staggered
+          const m = L.el.getBoundingClientRect(), st = L.stag || 0;
+          if (m.width > 0) { if (L.mode === 'full') { L.fw = m.width; L.fh = m.height; } else { L.sw = m.width; L.sh = m.height; } }
+          const cx = m.width > 0 ? m.left + m.width / 2 : sx, by = m.width > 0 ? m.bottom + st : sy;      // un-staggered bottom centre
+          const at = (ww, hh, up) => [cx - ww / 2, by - hh - up, ww, hh];
+          let ww = L.fw || w, hh = L.fh || h, up = 0, R = at(ww, hh, 0), want = 'full';
+          if (rectHits(R[0] - 4, R[1] - 4, R[2] + 8, R[3] + 8, n)) { want = 'short'; ww = L.sw || L.shortCw * 7.5 + 20; hh = L.sh || 30; R = at(ww, hh, 0);
+            if (rectHits(R[0] - 4, R[1] - 4, R[2] + 8, R[3] + 8, n)) { up = hh + 8; R = at(ww, hh, up); } }
+          if (L.mode !== want) { L.mode = want; L.el.innerHTML = want === 'full' ? L.full : L.short; }
+          if (up !== st) { L.stag = up; L.el.style.translate = up ? `0 ${-up}px` : ''; }
+          [x, y, w, h] = R;
+        } else if (L.lod > 0 && L.was && L.el.getBoundingClientRect) { const m = L.el.getBoundingClientRect(); if (m.width > 0) { w = m.width; h = m.height; x = sx - w * o.center.x; y = sy - h * o.center.y; } }   // real rendered size at this frame's position
+        if (!L.full && L.lod > 0 && rectHits(x - 2, y - 1, w + 4, h + 2, n)) vis = false;
+        if (vis) { const r = n * 4; lodRects[r] = x; lodRects[r + 1] = y; lodRects[r + 2] = x + w; lodRects[r + 3] = y + h; n++; }
+      }
+    }
+    if (vis && !L.was && L.lod > 0) { L.el.classList.add('fadein'); setTimeout(() => L.el.classList.remove('fadein'), 20); }   // ~150 ms fade-in
+    o.visible = vis; L.was = vis;
+  }
+}
+
+// =====================================================================================================
+// §8  values -> colours (all from the real trace of the focused cell)
+// =====================================================================================================
+let phase = 0, uT = 1, playing = !reduceMotion, runMode = false, speedIdx = 4, view = -1, gridDirty = true, colourDirty = true;
+const nodeCol = new Float32Array(NNODES * 3), patchCol = new Float32Array(9 * C * 3);
+const norm = { p: {}, l1: {}, l2: {}, d: {}, n: {} }, GATE_SHUT = hex('#c0573a'); let gateHTML = '';
+function ramp(out, o, v, m, acc, dim = 1) {
+  const t = v === 0 || !(m > 0) ? 0 : Math.max(0.12, Math.min(1, Math.abs(v) / m)) * dim, tg = v >= 0 ? acc : NEG;
+  out[o] = BASE[0] + (tg[0] - BASE[0]) * t; out[o + 1] = BASE[1] + (tg[1] - BASE[1]) * t; out[o + 2] = BASE[2] + (tg[2] - BASE[2]) * t;
+}
+const mx = (o, g, v) => { o[g] = Math.max(o[g] || 0, Math.abs(v)); };
+function traceStats() {          // per-group normalisers (max |value| at this cell, this step)
+  const T = ca.trace;
+  for (const k in norm) for (const g in norm[k]) norm[k][g] = 0;
+  for (let c = 0; c < C; c++) { const g = chGroup(c);
+    for (let tap = 0; tap < 9; tap++) mx(norm.p, g, T.patch[tap * C + c]);
+    mx(norm.n, g, T.old[c]); mx(norm.n, g, T.nw[c]);
+    if (c > 0) { mx(norm.d, g, T.upd[c - 1]); mx(norm.d, g, T.gated[c - 1]); } }
+  for (let h = 0; h < H1; h++) mx(norm.l1, A.L1[h].g, T.h1pre[h]);
+  for (let j = 0; j < H2; j++) mx(norm.l2, A.L2[j].g, T.h2pre[j]);
+}
+// running sums: a contribution counts once its particle has landed (the particle of connection i lands at uT = 0.3·seed_i + 0.62);
+// the bias is added at the end of the phase, so at uT = 1 the node shows exactly the real pre-activation
+const acc1 = new Float64Array(H1), acc2 = new Float64Array(H2), acc3 = new Float64Array(C - 1), seedOf = i => (i * 0.618034) % 1;
+const byKind = [K_W1, K_W2, K_W3].map(k => conns.map((cn, i) => cn.k === k ? i : -1).filter(i => i >= 0));
+const CLIP = GATE_SHUT;
+function clipFlash(o) { const f = Math.max(0, 1 - uT * 1.6); for (let k = 0; k < 3; k++) nodeCol[o + k] += (CLIP[k] - nodeCol[o + k]) * f; }
+function runningSums(p) {
+  const T = ca.trace, landed = i => uT >= 0.3 * seedOf(i) + 0.62, endB = uT >= 0.97;
+  if (p === 2) { acc1.fill(0); for (const i of byKind[0]) { const cn = conns[i]; if (landed(i)) acc1[cn.b] += T.patch[cn.tap * C + cn.ch] * cn.w; } if (endB) for (let h = 0; h < H1; h++) acc1[h] += M.b1[h]; }
+  if (p === 4) { acc2.fill(0); for (const i of byKind[1]) { const cn = conns[i]; if (landed(i)) acc2[cn.b] += T.h1[cn.a] * cn.w; } if (endB) for (let j = 0; j < H2; j++) acc2[j] += M.b2[j]; }
+  if (p === 6) { acc3.fill(0); for (const i of byKind[2]) { const cn = conns[i]; if (landed(i)) acc3[cn.b - 1] += T.h2[cn.a] * cn.w; } if (endB) for (let c = 0; c < C - 1; c++) acc3[c] += M.b3[c]; }
+}
+function computeColours() {
+  const T = ca.trace, p = runMode ? 9 : phase, e = Math.min(1, uT * 1.4);
+  runningSums(p);
+  for (let c = 0; c < C; c++) { const g = chGroup(c), f = p === 0 ? 0.3 : p === 1 ? e : 1;
+    for (let tap = 0; tap < 9; tap++) { const o = (c * 9 + tap) * 3;
+      if (!T.inGrid[tap]) patchCol.set(PADC, o); else ramp(patchCol, o, T.patch[tap * C + c], norm.p[g], ACC[g], f); } }
+  for (let h = 0; h < H1; h++) { const u = A.L1[h], o = NL1(h) * 3;
+    if (u.g === 'unused') { nodeCol.set(ACC.unused, o); continue; }
+    const v = p < 2 ? 0 : p === 2 ? acc1[h] : p === 3 ? T.h1pre[h] + (T.h1[h] - T.h1pre[h]) * uT : T.h1[h];
+    ramp(nodeCol, o, v, norm.l1[u.g], ACC[u.g]); if (p === 3 && T.h1pre[h] < 0) clipFlash(o); }
+  for (let j = 0; j < H2; j++) { const u = A.L2[j], o = NL2(j) * 3;
+    if (u.g === 'unused') { nodeCol.set(ACC.unused, o); continue; }
+    const v = p < 4 ? 0 : p === 4 ? acc2[j] : p === 5 ? T.h2pre[j] + (T.h2[j] - T.h2pre[j]) * uT : T.h2[j];
+    ramp(nodeCol, o, v, norm.l2[u.g], ACC[u.g]); if (p === 5 && T.h2pre[j] < 0) clipFlash(o); }
+  for (let c = 1; c < C; c++) { const g = chGroup(c), a = T.upd[c - 1], b = T.gated[c - 1];
+    const v = p < 6 ? 0 : p === 6 ? acc3[c - 1] : p === 7 ? a + (b - a) * uT : b;
+    ramp(nodeCol, ND(c) * 3, v, norm.d[g], ACC[g]); }
+  for (let c = 0; c < C; c++) { const g = chGroup(c), a = T.old[c], b = T.nw[c];
+    const v = p < 8 ? a : p === 8 ? a + (b - a) * uT : b;
+    ramp(nodeCol, NN_(c) * 3, v, norm.n[g], ACC[g], p < 8 ? 0.4 : 1); }
+  const gOn = p >= 7, open = T.gate === 1;
+  gateMat.color.setRGB(...(gOn && !open ? GATE_SHUT : INK), THREE.SRGBColorSpace);
+  gateMat.opacity = gOn ? (open ? 0.2 : 0.45) : 0.06;
+  const gh = `gate × ${gOn ? T.gate : '?'}<small>fire ${T.fire} (rand ≤ ${ca.fireRate}) ∧ ch0 ${fmt(T.old[0])} &gt; ${fmt(M.aliveThr)}</small>`;
+  if (gh !== gateHTML) { gateHTML = gh; gateLbl.el.innerHTML = gh; }
+  afGlow(); colourDirty = true;
+}
+function applyColours() {      // value colour faded toward the background by the isolation factor
+  const mix = (mesh, i, src, o, f) => setRGB(mesh, i, BG[0] + (src[o] - BG[0]) * f, BG[1] + (src[o + 1] - BG[1]) * f, BG[2] + (src[o + 2] - BG[2]) * f);
+  for (let i = 0; i < 9 * C; i++) mix(patchMesh, i, patchCol, i * 3, nodeIsoC[IN((i / 9) | 0)]);
+  for (let h = 0; h < H1; h++) mix(l1Mesh, h, nodeCol, NL1(h) * 3, nodeIsoC[NL1(h)]);
+  for (let j = 0; j < H2; j++) mix(l2Mesh, j, nodeCol, NL2(j) * 3, nodeIsoC[NL2(j)]);
+  for (let c = 1; c < C; c++) mix(dMesh, c - 1, nodeCol, ND(c) * 3, nodeIsoC[ND(c)]);
+  for (let c = 0; c < C; c++) mix(nMesh, c, nodeCol, NN_(c) * 3, nodeIsoC[NN_(c)]);
+  for (const m of [patchMesh, l1Mesh, l2Mesh, dMesh, nMesh]) m.instanceColor.needsUpdate = true;
+  colourDirty = false;
+}
+const displayBuf = () => (runMode || phase === 9) ? ca.state : ca.prev;
+let viewMax = 1;
+function paintGrid(now) {      // the demo's colouring: argmax(26 scores, 0.3·alive, 0.3·notAlive), alpha = ch0 over white
+  const s = displayBuf(), pulse = !runMode && phase === 0 ? 0.5 + 0.5 * Math.sin(now * 0.008) : 0, inp = ca.trace.input;
+  if (view >= 0) { viewMax = 0; for (let i = 0; i < D * D; i++) viewMax = Math.max(viewMax, Math.abs(s[i * C + view])); }
+  for (let i = 0; i < D * D; i++) {
+    let r, g, b;
+    if (view < 0) { const ci = ca.colorIndex(s, i), al = Math.min(255, Math.max(0, Math.round(s[i * C] * 255))) / 255, k = COLORS[ci];
+      r = k[0] / 255 * al + 1 - al; g = k[1] / 255 * al + 1 - al; b = k[2] / 255 * al + 1 - al; }
+    else { ramp(tmpRGB, 0, s[i * C + view], viewMax, ACC[chGroup(view)]); [r, g, b] = tmpRGB; }
+    if (pulse && inp[i]) { r += (POS_W[0] - r) * pulse; g += (POS_W[1] - g) * pulse; b += (POS_W[2] - b) * pulse; }
+    setRGB(gridMesh, i, r, g, b);
+  }
+  gridMesh.instanceColor.needsUpdate = true; gridDirty = pulse > 0 && ca.trace.nInput > 0;
+}
+const tmpRGB = new Float32Array(3);
+const flowMax = new Map();
+function connVal(cn, T) {
+  switch (cn.k) {
+    case K_W1: return T.patch[cn.tap * C + cn.ch] * cn.w; case K_W2: return T.h1[cn.a] * cn.w; case K_W3: return T.h2[cn.a] * cn.w;
+    case K_GATHER: return T.inGrid[cn.tap]; case K_DNEW: return T.gated[cn.ch - 1]; case K_RES: case K_CH0: return T.old[cn.ch];
+    case K_NB: { const x = T.x + (cn.tap % 3) - 1, y = T.y + ((cn.tap / 3) | 0) - 1; return x >= 0 && y >= 0 && x < D && y < D ? (cn.tap % 2 ? 1 : 0.25) : 0; }
+    default: return 1; }
+}
+function updateFlows() {       // particle magnitude ∝ |input × w| for the focused cell, normalised per (kind, target group)
+  const T = ca.trace, mag = pMag.array, col = pCol.array;
+  for (const k of flowMax.keys()) flowMax.set(k, 0);
+  for (let i = 0; i < NC; i++) { const cn = conns[i], v = Math.abs(connVal(cn, T)); if (v > (flowMax.get(cn.key) || 0)) flowMax.set(cn.key, v); }
+  for (let i = 0; i < NC; i++) { const cn = conns[i], v = connVal(cn, T), m = flowMax.get(cn.key);
+    mag[i] = m > 0 ? Math.abs(v) / m : 0;
+    const c = (cn.k >= K_W1 && cn.k <= K_W3) || cn.k === K_DNEW ? (v >= 0 ? POS_W : NEG_W) : cn.k === K_GATHER ? SRCC : cn.k === K_RET || cn.k === K_NB ? WB : INK; col[i * 3] = c[0]; col[i * 3 + 1] = c[1]; col[i * 3 + 2] = c[2]; }
+  pMag.needsUpdate = true; pCol.needsUpdate = true;
+}
+let lastLabelTxt = 0;
+function updateGroupLabels(now = 0) {
+  if (now - lastLabelTxt < 250) return; lastLabelTxt = now;
+  for (const gl of groupLabels) {
+    const m = gl.kind === 'ch' ? norm.p[gl.gid] : (gl.layer === 1 ? norm.l1 : norm.l2)[gl.g];
+    const a = gl.kind === 'ch' ? `${gl.txt.split(' ')[0]} · ${gl.hi - gl.lo + 1}` : `${gl.g} · ${gl.n}`, b = gl.g === 'unused' ? '' : `max ${fmt(m || 0)}`;
+    gl.L.el.innerHTML = `${a}<small>${b}</small>`; gl.L.cw = Math.max(a.length, b.length);
+  }
+}
+function onTrace(now = performance.now()) { traceStats(); afSelect(); updateFlows(); computeColours(); updateGroupLabels(now); gridDirty = true; refreshInfo(now); updateVerdict(now); updateCaption(); }
+
+// =====================================================================================================
+// §9  phases, stepping, captions
+// =====================================================================================================
+const phaseDur = () => SPEEDS[speedIdx][0];
+function setPhase(p, t = 0) { phase = p; uT = t; computeColours(); gridDirty = true; updateCaption(); updatePills(); }
+function newCycle() { ca.step(focus.x, focus.y); onTrace(); setPhase(0, playing ? 0 : 1); }
+const pills = PHASES.map((nm, i) => { const b = document.createElement('button'); b.innerHTML = nm + '<i></i>';
+  b.onclick = () => { if (runMode) setRun(false); setPhase(i, playing ? 0 : 1); }; $('phases').appendChild(b); return b; });
+function updatePills() { pills.forEach((b, i) => { b.classList.toggle('cur', !runMode && i === phase); b.firstElementChild.style.width = (!runMode && i === phase ? uT * 100 : 0) + '%'; }); }
+function cellWords(s, x, y) {
+  const i = y * D + x, ci = ca.colorIndex(s, i);
+  return !(s[i * C] > M.aliveThr) ? 'empty (ch0 ≤ 0.1, never updated)' : ci === 26 ? 'black: best letter score < 0.3 (undecided)' : `colour of ${LETTERS[ci]}`;
+}
+function updateCaption() {
+  const T = ca.trace, x = T.x, y = T.y, cnt = (a, f) => { let n = 0; for (let i = 0; i < a.length; i++) if (f(a[i], i)) n++; return n; };
+  let s;
+  if (runMode) s = `Running continuously (${SPEEDS[speedIdx][1] === Infinity ? 'max speed' : SPEEDS[speedIdx][1] + ' steps/s'}). The flow shows cell (${x}, ${y}) at step ${T.t}, all phases at once. Pause or press a phase to step through.`;
+  else switch (phase) {
+    case 0: s = `Step ${T.t} · input. The page, not the network, writes here: the pencil adds a to ch0 and scales all ${C} channels by (1−a); the eraser scales by (1−a) and zeroes ch1..${C - 1} wherever ch0 ≤ 0.1. ` +
+      (T.nInput ? `${T.nInput} cells were written since the previous step (pulsing).` : 'No input since the previous step; the state is the previous output.'); break;
+    case 1: { const pads = 9 - cnt(T.inGrid, v => v); s = `Gather: cell (${x}, ${y}) reads the 3×3×${C} patch of the pre-step state. ` +
+      (pads ? `${pads} taps lie outside the grid and read 0 (SAME zero padding, not wrap-around).` : 'All 9 taps are inside the grid.') +
+      ' W1 uses the centre and 4 neighbours; diagonal taps only in the N/S/W/E edge tests on ch0.'; break; }
+    case 2: s = `Layer 1: pre-activation b1 + Σ w·x over the ${NNZ[0]} non-zero weights (of ${9 * C * H1}). ${cnt(T.h1pre, (v, h) => v > 0 && A.L1[h].g !== 'unused')} of ${used1} used units are > 0 here.`; break;
+    case 3: s = `ReLU: ${cnt(T.h1pre, v => v < 0)} negative pre-activations become 0. Large values (≈600) are the K-offset max-trick, by design — colours are normalised per group.`; break;
+    case 4: s = `Layer 2: 1×1 conv, ${NNZ[1]} non-zero weights; each unit sums only the L1 units drawn into it.`; break;
+    case 5: s = `ReLU: ${cnt(T.h2, (v, j) => v > 0)} of ${used2} used L2 units are > 0 at this cell.`; break;
+    case 6: s = `Layer 3: Δ = b3 + W3·h2, ${NNZ[2]} non-zero weights, no activation (b3 = −600 removes the +K offsets; Δ can be negative). Each L2 unit writes exactly one channel.`; break;
+    case 7: s = `Gate: (Δ + noise σ=${ca.noise ? ca.sigma : 0}) × [rand ≤ fire_rate ${ca.fireRate} ∧ ch0 ${fmt(T.old[0])} > 0.1] = × ${T.gate}. ` +
+      (T.gate ? 'Noise is added before the mask.' : 'This cell is not alive: nothing is written.'); break;
+    case 8: s = `Residual: new ch1..${C - 1} = old + gated Δ; ch0 is copied unchanged (the network never writes it). Letter channels are overwritten: −1·old score (erase) + new score.`; break;
+    case 9: s = `Recolour: the grid now shows step ${T.t + 1}. This cell: ${cellWords(ca.state, x, y)}. Next step at most its 4 orthogonal neighbours read its hidden channels; the diagonal neighbours read only its ink (ch0, edge tests). Information moves at most one cell per step.`; break;
+  }
+  $('caption').textContent = s; $('stepLbl').textContent = 't = ' + (runMode || phase === 9 ? ca.t : ca.t - 1);
+}
+let eqHTML = '';
+function updateEq() {
+  const T = ca.trace, id = stickySel && stickySel.length === 1 ? stickySel[0] : -1, u = unitOf(id); let s = '';
+  if (u && !runMode) { const [layer, idx, un] = u, ph = layer === 1 ? 2 : 4, pre = layer === 1 ? T.h1pre[idx] : T.h2pre[idx], accv = layer === 1 ? acc1[idx] : acc2[idx];
+    const n = un.ins.length, k = conns.filter((cn, i) => cn.k === (layer === 1 ? K_W1 : K_W2) && cn.b === idx && uT >= 0.3 * seedOf(i) + 0.62).length;
+    if (phase === ph) s = `L${layer}#${idx} ${unitName(layer, un)}: Σ w·x over ${phase === ph && uT >= 0.97 ? n : k} of ${n} inputs ${uT >= 0.97 ? '+ b ' + fmt(un.b) : ''} = ${fmt(accv)}`;
+    else if (phase === ph + 1) s = `L${layer}#${idx}: relu(${fmt(pre)}) = ${fmt(Math.max(0, pre))}${pre < 0 ? '  — clipped to 0' : ''}`;
+    else if (phase > ph + 1) s = `L${layer}#${idx} = relu(${fmt(pre)}) = ${fmt(Math.max(0, pre))}`; }
+  else if (id >= ND(1) && id < NN_(0) && !runMode) { const c = id - ND(1) + 1; s = phase === 6 ? `Δ ${chName(c)}: Σ w·h2 ${uT >= 0.97 ? '+ b3' : '(so far)'} = ${fmt(acc3[c - 1])}` : phase === 7 ? `Δ ${chName(c)} = (${fmt(T.upd[c - 1])} + noise ${fmt(T.noise[c - 1])}) × gate ${T.gate} = ${fmt(T.gated[c - 1])}` : phase >= 8 ? `new ${chName(c)} = old ${fmt(T.old[c])} + ${fmt(T.gated[c - 1])} = ${fmt(T.nw[c])}` : ''; }
+  else if (id >= NN_(0) && !runMode && phase >= 8) { const c = id - NN_(0); s = c ? `new ${chName(c)} = old ${fmt(T.old[c])} + gated Δ ${fmt(T.gated[c - 1])} = ${fmt(T.nw[c])}` : `ch0 copied: ${fmt(T.old[0])}`; }
+  if (s !== eqHTML) { eqHTML = s; $('eq').textContent = s; }
+}
+function setRun(on) {
+  runMode = on; $('bRun').classList.toggle('on', on); lineUni.uRun.value = pUni.uRun.value = on ? 1 : 0;
+  if (on) { playing = true; $('bPlay').textContent = '❚❚'; } else { runStopAt = Infinity; newCycle(); }
+  updateCaption(); updatePills(); computeColours(); updSpeed(); gridDirty = true; updTransport();
+}
+function setDis(id, dis, why) { const el = $(id); if (!el) return; el.classList.toggle('dis', dis); el.disabled = dis; el.setAttribute('aria-disabled', dis ? 'true' : 'false');
+  if (!el.dataset.t0) el.dataset.t0 = el.title; el.title = dis ? why : el.dataset.t0; }
+function updTransport() { const offR = 'disabled: turn on "run continuously" first', onR = 'disabled while running continuously: turn off "run continuously" to step';
+  for (const id of ['bRestart', 'bRunPP', 'speed']) setDis(id, !runMode, offR);
+  for (const id of ['bPlay', 'bPrev', 'bNext', 'bStep']) setDis(id, runMode, onR);
+  if ($('bRunPP')) $('bRunPP').textContent = playing ? '⏸ pause' : '▶ play'; }
+let runStopAt = Infinity, stepAcc = 0, spf = 1, lastFrameT = 0;
+
+// =====================================================================================================
+// §10  smart alpha: isolate the computational path of the hovered / selected nodes
+// =====================================================================================================
+let stickySel = null, hoverSel = null, isoMoving = true;
+const nodeIsoT = new Float32Array(NNODES).fill(1), nodeIsoC = new Float32Array(NNODES).fill(1);
+const connIsoT = new Float32Array(NC).fill(1), connIsoC = new Float32Array(NC).fill(1);
+const isDead = id => (id >= C && id < C + H1 && A.L1[id - C].g === 'unused') || (id >= C + H1 && id < C + H1 + H2 && A.L2[id - C - H1].g === 'unused');
+const mUp = new Uint8Array(NNODES), mDown = new Uint8Array(NNODES), mSel = new Uint8Array(NNODES), queue = new Int32Array(NNODES * 4);
+function bfs(mark, adj) {
+  let qh = 0, qt = 0; for (let i = 0; i < NNODES; i++) if (mSel[i]) queue[qt++] = i;
+  while (qh < qt) { const n = queue[qh++]; for (const [m] of adj[n]) if (!mark[m] && !mSel[m]) { mark[m] = 1; queue[qt++] = m; } }
+}
+function refreshIso() {
+  const s = hoverSel || stickySel;
+  mUp.fill(0); mDown.fill(0); mSel.fill(0);
+  if (!s || !s.length) {
+    for (let i = 0; i < NNODES; i++) nodeIsoT[i] = isDead(i) ? 0.35 : 1;
+    connIsoT.fill(1);
+  } else {
+    for (const id of s) mSel[id] = 1;
+    bfs(mUp, inAdj); bfs(mDown, outAdj);
+    for (let i = 0; i < NNODES; i++) nodeIsoT[i] = mSel[i] || mUp[i] || mDown[i] ? 1 : isDead(i) ? 0.22 : 0.5;     // off-path nodes stay readable (plus their rim)
+    for (let i = 0; i < NC; i++) { const cn = conns[i];
+      if (cn.src < 0) { connIsoT[i] = 0.6; continue; }
+      const upPath = (mSel[cn.dst] || mUp[cn.dst]) && mUp[cn.src], downPath = (mSel[cn.src] || mDown[cn.src]) && mDown[cn.dst];
+      connIsoT[i] = upPath || downPath || (mSel[cn.src] && mSel[cn.dst]) ? 2.2 : 0.35; }
+  }
+  isoMoving = true;
+}
+function stepIso(dt) {
+  if (!isoMoving) return;
+  const k = reduceMotion ? 1 : 1 - Math.exp(-dt * 9); let moving = false;
+  for (let i = 0; i < NNODES; i++) { const d = nodeIsoT[i] - nodeIsoC[i]; if (Math.abs(d) > 0.002) { nodeIsoC[i] += d * k; moving = true; } else nodeIsoC[i] = nodeIsoT[i]; }
+  for (let i = 0; i < NC; i++) { const d = connIsoT[i] - connIsoC[i]; if (d === 0) continue;
+    let v = connIsoT[i]; if (Math.abs(d) > 0.002) { v = connIsoC[i] + d * k; moving = true; }
+    connIsoC[i] = v; lIso.fill(v, i * SEG * 2, (i + 1) * SEG * 2); pIso.array[i] = v >= 1 ? 1 : v * 0.6; }
+  lineIsoA.needsUpdate = true; pIso.needsUpdate = true; colourDirty = true; isoMoving = moving;
+}
+
+// =====================================================================================================
+// §10b  active 3×3 filters: the most active L1 units' kernels, patch glow, sum gauges, and the 3×3 sweep
+// =====================================================================================================
+const AF_N = 8, AF_S = 4, AF_ST = 0.095, AF_N9 = AF_N * AF_S * 9;
+const afBox = document.createElement('div'); afBox.id = 'afBox';      // the filters view, shown inside the inspector after a click on layer 1
+afBox.innerHTML = '<span class="x" title="close">×</span><div class="afttl"></div><div class="k">the most active layer-1 units at this cell: their real 3×3 W1 slices, Σ x·w + b and the ReLU</div><div class="afb"></div>';
+let afCards = [], afHov = false, afView = false;
+afBox.querySelector('.x').onclick = e => { e.stopPropagation(); afClose(); $('infoBody').innerHTML = ''; };
+function afOpenView() { pinned = null; stickySel = null; hoverSel = null; refreshIso(); headEx = '';
+  const body = $('infoBody'); body.innerHTML = ''; body.appendChild(afBox); afView = true; setInfoMin(false); setInfoSize('full'); afUpdate(1); }
+function afClose() { if (!afView) return; afView = false; if (afHov) { afHov = false; hoverSel = null; refreshIso(); } }
+const afRGB = (c, f) => `rgb(${[0, 1, 2].map(q => Math.round(255 * (BASE[q] + (c[q] - BASE[q]) * f))).join(',')})`;
+function afBuild() {        // one compact card per shown unit (persistent elements, content rewritten when its unit changes): name, 3×3 heat tiles, sum gauge
+  const body = afBox.querySelector('.afb');
+  while (afCards.length < AF_N) { const cd = document.createElement('div'); cd.className = 'afcard'; cd.innerHTML = '<div class="afn"></div><div class="afk"></div><div class="afgb"><div></div></div><div class="afe"></div>';
+    const K = { cd, nm: cd.querySelector('.afn'), kk: cd.querySelector('.afk'), bar: cd.querySelector('.afgb div'), eq: cd.querySelector('.afe'), txt: '', key: '', id: -1 };
+    cd.onpointerenter = () => { afHov = true; hoverSel = [K.id]; refreshIso(); }; cd.onpointerleave = () => { afHov = false; hoverSel = null; refreshIso(); };
+    cd.onclick = e => { e.stopPropagation(); afClose(); stickySel = [K.id]; hoverSel = null; refreshIso(); pinned = { kind: 'node', id: K.id }; showInfo(pinned); flyClose(K.id); };
+    body.appendChild(cd); afCards.push(K); }
+  afCards.forEach((K, k) => { const r = afRows[k]; K.cd.style.display = r ? '' : 'none'; if (!r) return;
+    const key = r.h + ':' + r.chans.join('.') + LIGHT; if (key === K.key) return; K.key = key; K.id = NL1(r.h); K.txt = '';
+    if (afHov && K.cd.matches(':hover')) { hoverSel = [K.id]; refreshIso(); }
+    K.nm.innerHTML = `L1#${r.h} ${r.u.name || chName(r.chans[0])}${r.nAll > r.chans.length ? ` <i>top ${r.chans.length} of ${r.nAll}</i>` : ''}`;
+    let h = '';
+    for (const c of r.chans) { h += `<div class="afs"><div class="afg">`;
+      for (let tap = 0; tap < 9; tap++) { const e = r.ents.find(e => e.c === c && e.tap === tap);
+        h += e ? `<b style="background:${afRGB(e.w > 0 ? POS_W : NEG_W, 0.3 + 0.7 * Math.abs(e.w) / r.m)}" title="${chName(c)} tap ${tap}: w = ${fmt(+e.w.toPrecision(4))}"></b>` : `<b class="z" title="${chName(c)} tap ${tap}: 0"></b>`; }
+      h += `</div><span>${chName(c)}</span></div>`; }
+    K.kk.innerHTML = h; });
+}
+const afConn = new Map(); conns.forEach((cn, i) => { if (cn.k === K_W1) afConn.set(cn.b * 1e5 + cn.tap * 1e3 + cn.ch, i); });
+let afRows = [], afAlpha = 0, afWasOn = false, sweepOn = false, sweepAcc = 0, sweepIdx = -1, sweepSaved = null;
+function afSelect() {       // top units by pre-activation at the traced cell, each with its non-zero (or top-|w|) channel slices
+  const T = ca.trace, used = A.L1.filter(u => u.g !== 'unused' && u.ins.length).sort((a, b) => T.h1pre[b.h] - T.h1pre[a.h]).slice(0, AF_N);
+  afRows = used.map(u => { const sw = {}; for (const e of u.ins) sw[e.c] = (sw[e.c] || 0) + Math.abs(e.w);
+    const chans = Object.keys(sw).map(Number).sort((a, b) => sw[b] - sw[a]).slice(0, AF_S).sort((a, b) => a - b), nAll = Object.keys(sw).length;
+    const ents = u.ins.filter(e => chans.includes(e.c)).map(e => ({ ...e, x: T.patch[e.tap * C + e.c], seed: seedOf(afConn.get(u.h * 1e5 + e.tap * 1e3 + e.c) ?? 0) }));
+    return { u, h: u.h, chans, nAll, ents, m: Math.max(1e-9, ...u.ins.map(e => Math.abs(e.w))), y: nodePos[NL1(u.h)].y }; });
+  const ord = afRows.slice().sort((a, b) => b.y - a.y); let last = Infinity;      // stack rows near their units without overlap
+  for (const r of ord) { r.ry = Math.min(r.y, last - 0.36); last = r.ry; }
+  if (ord.length) { const sh = ord.reduce((s, r) => s + r.y - r.ry, 0) / ord.length; ord.forEach(r => r.ry += sh); }
+}
+const afProg = () => (!runMode && phase === 2 && !sweepOn) ? uT : 1;
+function afGlow() {        // light the 3×3 window of every channel the shown filters read; tap brightness ∝ |x·w| summed over the shown filters, sign-coloured
+  if (afAlpha <= 0.002) return;
+  const T = ca.trace, t = afProg(), env = (t >= 1 ? 0.75 : Math.min(1, t / 0.08) * (t < 0.62 ? 1 : 1 - 0.6 * (t - 0.62) / 0.38)) * afAlpha, v = new Map(); let mv = 1e-12;
+  for (const r of afRows) for (const e of r.ents) { const k = e.c * 9 + e.tap; v.set(k, (v.get(k) || 0) + e.x * e.w); }
+  for (const r of afRows) for (const c of r.chans) for (let tap = 0; tap < 9; tap++) if (!v.has(c * 9 + tap)) v.set(c * 9 + tap, 0);
+  for (const a of v.values()) mv = Math.max(mv, Math.abs(a));
+  for (const [k, a] of v) { if (!T.inGrid[k % 9]) continue; const o = k * 3, tg = a > 0 ? POS_W : a < 0 ? NEG_W : INK, f = env * (a === 0 ? 0.12 : 0.3 + 0.7 * Math.abs(a) / mv);
+    for (let q = 0; q < 3; q++) patchCol[o + q] += (tg[q] - patchCol[o + q]) * f; }
+  colourDirty = true;
+}
+function afUpdate(dt) {
+  if (afView && !afBox.isConnected) afClose();      // the inspector was replaced by something else (another pick, full view, ×)
+  const on = afView && afRows.length > 0, a0 = afAlpha;
+  afAlpha = reduceMotion ? +on : Math.max(0, Math.min(1, afAlpha + (on ? 1 : -1) * dt / 0.3));
+  if (afAlpha <= 0.002) { if (afWasOn) { afWasOn = false; computeColours(); } return; }
+  afWasOn = true; if (afAlpha !== a0 && !(playing && phase === 2)) computeColours();
+  if (!afView) return;
+  afBuild();
+  const ttl = `Layer 1 · active 3×3 filters at cell (${focus.x}, ${focus.y})`, tl = afBox.querySelector('.afttl'); if (tl.textContent !== ttl) tl.textContent = ttl;
+  const T = ca.trace, t = afProg(), endB = t >= 0.97, flash = endB && t < 1 ? 1 - (t - 0.97) / 0.03 : 0;
+  afRows.forEach((r, k) => { const K = afCards[k]; if (!K) return;
+    let sp = 0, n = 0; const full = r.u.ins.reduce((s, e) => s + Math.abs(T.patch[e.tap * C + e.c] * e.w), 0) + Math.abs(r.u.b) || 1;
+    for (const e of r.u.ins) { const i = afConn.get(r.h * 1e5 + e.tap * 1e3 + e.c) ?? 0; if (t >= 1 || t >= 0.3 * seedOf(i) + 0.62) { sp += T.patch[e.tap * C + e.c] * e.w; n++; } }
+    const pre = T.h1pre[r.h], val = endB ? pre : sp, pass = pre > 0, frac = Math.min(1, Math.abs(val) / full) * (endB && !pass ? flash : 1);
+    K.bar.style.width = (100 * frac).toFixed(1) + '%'; K.bar.style.background = afRGB(endB ? (pass ? WB : CLIP) : val >= 0 ? POS_W : NEG_W, 1);
+    const txt = endB ? `Σ ${fmt(+sp.toPrecision(4))} + ${fmt(+r.u.b.toPrecision(4))} = ${fmt(+pre.toPrecision(4))} → ${pass ? '<b class="ps">ReLU ' + fmt(+pre.toPrecision(4)) + '</b>' : '<b class="cl">0</b>'}`
+      : `Σ ${fmt(+sp.toPrecision(4))} <i>(${n}/${r.u.ins.length})</i>`;
+    if (txt !== K.txt) { K.txt = txt; K.eq.innerHTML = txt; } });
+}
+const sweepWin = new THREE.Mesh(new THREE.PlaneGeometry(G * 3, G * 3), new THREE.MeshBasicMaterial({ color: 0x6fa8c7, transparent: true, opacity: 0.3, depthWrite: false }));
+sweepWin.visible = false; scene.add(sweepWin);
+function sweepGo(x, y) { focus.x = x; focus.y = y; ca.retrace(x, y); refocusGeometry(); onTrace(); sweepWin.position.copy(cellPos(x, y, tmpV)).setZ(0.05); }
+function sweepTick(dt) {
+  if (!sweepOn) return; sweepAcc += dt * 20; if (sweepAcc < 1) return;
+  let steps = Math.floor(sweepAcc); sweepAcc -= steps; const s = ca.prev, thr = M.aliveThr;
+  let any = false; for (let i = 0; i < D * D; i++) if (s[i * C] > thr) { any = true; break; }
+  let i = sweepIdx;
+  while (steps-- > 0) for (let n = 0; n < D * D; n++) { i = (i + 1) % (D * D); if (!any || s[i * C] > thr) break; }
+  sweepIdx = i; sweepGo(i % D, (i / D) | 0);
+}
+function setSweep(on) {
+  sweepOn = on; $('bSweep').classList.toggle('on', on); sweepWin.visible = on;
+  if (on) { sweepSaved = { x: focus.x, y: focus.y }; sweepIdx = focus.y * D + focus.x - 1; sweepAcc = 1; }
+  else if (sweepSaved) { const f = sweepSaved; sweepSaved = null; setFocus(f.x, f.y); }
+}
+// =====================================================================================================
+// §11  picking, tooltip and the info panel
+// =====================================================================================================
+const ray = new THREE.Raycaster(); ray.params.Line.threshold = 0.035;
+const ndc = new THREE.Vector2(), pickList = [gridMesh, patchMesh, l1Mesh, l2Mesh, dMesh, nMesh, gateMesh, kernMesh];
+function pick(ev, withLines = true) {
+  ndc.set(ev.clientX / innerWidth * 2 - 1, -ev.clientY / innerHeight * 2 + 1); ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(pickList, false)[0];
+  if (hit) { const o = hit.object, i = hit.instanceId;
+    if (o === gridMesh) return { kind: 'cell', x: i % D, y: (i / D) | 0 };
+    if (o === patchMesh) return { kind: 'node', id: IN((i / 9) | 0), tap: i % 9 };
+    if (o === l1Mesh) return { kind: 'node', id: NL1(i) }; if (o === l2Mesh) return { kind: 'node', id: NL2(i) };
+    if (o === dMesh) return { kind: 'node', id: ND(i + 1) }; if (o === nMesh) return { kind: 'node', id: NN_(i) };
+    if (o === gateMesh) return { kind: 'node', id: GATE };
+    if (o === kernMesh && kernUnit >= 0) return { kind: 'node', id: NL1(kernUnit) }; }
+  if (!withLines) return null;
+  ray.params.Line.threshold = 0.0035 * camera.position.distanceTo(controls.target);
+  for (const h of ray.intersectObject(lines, false)) { const ci = Math.floor(h.index / (SEG * 2)); if (connIsoC[ci] >= 0.5 && conns[ci].src >= 0) return { kind: 'conn', i: ci }; }
+  return null;
+}
+const unitOf = id => id >= C && id < C + H1 ? [1, id - C, A.L1[id - C]] : id >= C + H1 && id < C + H1 + H2 ? [2, id - C - H1, A.L2[id - C - H1]] : null;
+function unitName(layer, u) {
+  const ab = layer === 1 ? 'abcd' : 'ef', ch = chName(u.ch);
+  return { coord: `${ch} max-tree ${ab[u.sub]}`, runlen: `run ${ch}`, clock: u.name, bitprop: `${ch} max-tree ${ab[u.sub]}`, bitown: `${ch} own`,
+    halfplane: 'NSWE'.includes(u.name) ? `${u.name} edge test` : u.name, bitlit: `${ch} off-ness`, letterpass: (layer === 1 ? 'pass ' : 'erase ') + ch,
+    bitsrc: `${ch} source`, letterscore: `score ${ch}` }[u.g] || 'unused';
+}
+const nodeName = id => { const u = unitOf(id); if (u) return `L${u[0]}#${u[1]} ${unitName(u[0], u[2])}`;
+  if (id < C) return `ch${id} ${chName(id)}`; if (id === GATE) return 'gate'; if (id < NN_(0)) { const c = id - ND(1) + 1; return `Δ ch${c} ${chName(c)}`; }
+  const c = id - NN_(0); return `new ch${c} ${chName(c)}`; };
+const MOD_TXT = { '*': 'any cell', N: 'north edge (no ink in the 3 cells above)', S: 'south edge', W: 'west edge', E: 'east edge',
+  'HR0.5': 'horizontal run ≥ 0.5·(bounding-box width in cells)', 'VR0.5': 'vertical run ≥ 0.5·(bounding-box height in cells)' };
+const featTxt = k => { const f = A.feats[k] || '', [x, y, m] = f.split(' '); return `some ink cell with x∈${x.slice(1)}, y∈${y.slice(1)}, ${MOD_TXT[m] || m}`; };
+const sgn = w => (w < 0 ? '− ' : '+ ') + fmt(Math.abs(w));
+function formula(terms, b, wrap) {
+  const t = [...terms].sort((p, q) => Math.abs(q[1]) - Math.abs(p[1])), sh = t.slice(0, 10).map(([n, w]) => `${sgn(w)}·${n}`).join(' ');
+  return `${wrap}(${fmt(b)} ${sh}${t.length > 10 ? ` … +${t.length - 10} more` : ''})`;
+}
+// ---- "What is this / Where does it come from / What does it do", derived from the real non-zero weights of models/model-graph.js
+const TAP_WORD = ['upper-left', 'upper', 'upper-right', 'left', 'own (centre)', 'right', 'lower-left', 'lower', 'lower-right'];
+const GRP_LBL = Object.fromEntries(CH_GROUPS.map(g => [g[0], g[3]]));
+const topBy = (arr, f, n) => [...arr].sort((p, q) => Math.abs(f(q)) - Math.abs(f(p))).slice(0, n);
+const more = (n, k) => n > k ? ` … +${n - k} more` : '';
+const chW = c => `ch${c} '${chName(c)}'`;
+const l1n = i => `L1#${i} ${unitName(1, A.L1[i])}`, l2n = j => `L2#${j} ${unitName(2, A.L2[j])}`;
+function readersOf(c) {     // which cells read channel c next step: one per distinct non-zero W1 tap (tap at offset (dy,dx) is read by the cell at (−dy,−dx))
+  const taps = [...new Set(A.L1.flatMap(v => v.ins.filter(e => e.c === c).map(e => e.tap)))].sort((p, q) => p - q);
+  if (!taps.length) return 'no cell (no W1 weight reads it)';
+  return taps.map(t => t === 4 ? 'the cell itself' : `its ${TAP_WORD[8 - t]} neighbour`).join(', '); }
+const writersOf = c => A.L2.filter(v => v.outs.some(e => e.c === c));
+function deltaSrc(c) { const w = writersOf(c), t = topBy(w, v => v.outs.find(e => e.c === c).w, 3);
+  return `b3 ${fmt(M.b3[c - 1])}` + t.map(v => ` ${sgn(v.outs.find(e => e.c === c).w)}·${l2n(v.j)}`).join('') + more(w.length, 3); }
+function explain(o) {
+  const T = ca.trace, here = `cell (${T.x}, ${T.y})`;
+  if (o.kind === 'cell') return { what: `Grid cell (${o.x}, ${o.y}) of the ${D}×${D} sheet; it holds all ${C} state channels.`,
+    from: `ch0 (ink) only from the page: a letter button (public/letters.png), the pencil, eraser or clear. ch1..${C - 1} from the network: every step new = old + gated Δ, but only while ch0 > ${fmt(M.aliveThr)}. The page also scales all channels by (1 − a) while painting and zeroes ch1..${C - 1} on erase (ch0 ≤ 0.1), letter load or clear.`,
+    does: `Now: ${cellWords(displayBuf(), o.x, o.y)}. Its colour is its arg-max letter score (as the demo). Click it with the focus tool to follow it through the network.` };
+  if (o.kind === 'conn') { const cn = conns[o.i];
+    if (cn.k === K_W1) return { what: `One W1 weight, w = ${fmt(cn.w)}: tap ${TAP_WORD[cn.tap]} of ${chW(cn.ch)} → ${l1n(cn.b)}.`, from: `A constant in models/model-graph.js. Its input x = ${chName(cn.ch)} of ` + (cn.tap === 4 ? `${here} itself.` : `the ${TAP_WORD[cn.tap]} neighbour of ${here}.`), does: `Adds x·w = ${fmt(T.patch[cn.tap * C + cn.ch] * cn.w)} to the pre-activation of ${l1n(cn.b)}.` };
+    if (cn.k === K_W2) return { what: `One W2 weight, w = ${fmt(cn.w)}: ${l1n(cn.a)} → ${l2n(cn.b)}.`, from: `A constant in models/model-graph.js; its input is the ReLU output of ${l1n(cn.a)} = ${fmt(T.h1[cn.a])}.`, does: `Adds ${fmt(T.h1[cn.a] * cn.w)} to the pre-activation of ${l2n(cn.b)}.` };
+    if (cn.k === K_W3) return { what: `One W3 weight, w = ${fmt(cn.w)}: ${l2n(cn.a)} → Δ ${chW(cn.b)}.`, from: `A constant in models/model-graph.js; its input is ${l2n(cn.a)} = ${fmt(T.h2[cn.a])}.`, does: `Adds ${fmt(T.h2[cn.a] * cn.w)} to Δ ${chW(cn.b)}, the update of that channel.` };
+    if (cn.k === K_RES || cn.k === K_CH0) return { what: `Residual path of ${chW(cn.ch)}.`, from: `The old value of this channel at the centre tap of ${here} (= ${fmt(T.old[cn.ch])}).`, does: cn.ch ? 'Carries the old value to the new state: new = old + gated Δ.' : `Copies ink unchanged: the network has no output for ch0 (split [1, ${C - 1}]).` };
+    if (cn.k === K_DNEW) return { what: `Gated update of ${chW(cn.ch)}.`, from: `Δ from layer 3 (${fmt(T.upd[cn.ch - 1])}) + page noise ${fmt(T.noise[cn.ch - 1])}, × gate ${T.gate}.`, does: `Is added to the old value to give the new ${chName(cn.ch)}.` };
+    if (cn.k === K_GATEIN) return { what: 'The alive test input to the gate.', from: `ch0 of ${here} itself (pre-step), = ${fmt(T.old[0])}; no neighbourhood max-pool.`, does: `Opens the gate when > ${fmt(M.aliveThr)}.` };
+    return null; }
+  const id = o.id, u = unitOf(id);
+  if (u) { const [layer, idx, un] = u;
+    if (un.g === 'unused') return { what: `Layer-${layer} unit #${idx}, unused.`, from: 'Nothing: all of its weights and its bias are exactly 0 in models/model-graph.js.', does: 'Nothing: its output is always 0 and no weight reads it.' };
+    if (layer === 1) { const t = topBy(un.ins, e => e.w, 4), outs = topBy(un.outs, e => e.w, 3);
+      return { what: `Layer-1 unit #${idx} (group ${un.g}${un.name ? ', ' + un.name : ''}): one ReLU neuron of the 3×3 convolution W1, evaluated at ${here}.`,
+        from: `${un.ins.length} non-zero W1 weights on the 3×3 patch: ` + t.map(e => `${sgn(e.w)}·${chName(e.c)} (${TAP_WORD[e.tap]})`).join(', ') + more(un.ins.length, 4) + `; bias ${fmt(un.b)} (models/model-graph.js).`,
+        does: `${G_TEXT[un.g] || ''} Its output relu(…) feeds ${un.outs.length} layer-2 unit${un.outs.length === 1 ? '' : 's'} via W2: ` + outs.map(e => `${sgn(e.w)} → ${l2n(e.j)}`).join(', ') + more(un.outs.length, 3) + '.' }; }
+    const t = topBy(un.ins, e => e.w, 4), o3 = un.outs[0];
+    return { what: `Layer-2 unit #${idx} (group ${un.g}): one ReLU neuron of the 1×1 convolution W2, at ${here}.`,
+      from: `${un.ins.length} layer-1 units via W2: ` + t.map(e => `${sgn(e.w)}·${l1n(e.i)}`).join(', ') + more(un.ins.length, 4) + `; bias ${fmt(un.b)} (models/model-graph.js).`,
+      does: `${G_TEXT[un.g] || ''} Writes Δ ${chW(o3.c)} through W3 (${sgn(o3.w)}); that Δ is added to the cell's ${chName(o3.c)} channel, which next step is read by ${readersOf(o3.c)}.` }; }
+  if (id === GATE) return { what: 'The update gate of the focused cell: a single 0/1 multiplier.',
+    from: `The page's fire mask (rand ≤ fire_rate ${ca.fireRate}; demo.js feeds 1.0, so it always fires) AND the alive test: ch0 of this cell ${fmt(T.old[0])} > ${fmt(M.aliveThr)}.`,
+    does: `Multiplies every Δ + noise (now × ${T.gate}); 0 keeps all ${C} channels of the cell exactly unchanged.` };
+  if (id < C) { const c = id, tap = o.tap, inG = tap === undefined || T.inGrid[tap], g = chGroup(c);
+    const dx = tap === undefined ? 0 : (tap % 3) - 1, dy = tap === undefined ? 0 : ((tap / 3) | 0) - 1;
+    const where = tap === undefined ? `the 3×3 patch around ${here}` : tap === 4 ? `the focused ${here} itself` : `its ${TAP_WORD[tap]} neighbour (${T.x + dx}, ${T.y + dy})`;
+    const rd = A.L1.filter(v => v.ins.some(e => e.c === c && (tap === undefined || e.tap === tap)));
+    const rw = rd.flatMap(v => v.ins.filter(e => e.c === c && (tap === undefined || e.tap === tap)).map(e => [v.h, e.w])), rt = topBy(rw, r => r[1], 3);
+    const from = !inG ? `Zero padding: this tap lies outside the ${D}×${D} sheet, so it reads 0 (Conv2D padding SAME, not wrap-around).`
+      : c === 0 ? 'Only the page writes ink: a letter button loads it from public/letters.png (demo.js reset()), the pencil adds it, eraser / clear remove it. The network copies ch0 unchanged every step.'
+      : `That cell's own state from the previous step: new = old + gated Δ, with Δ ${chName(c)} = ${deltaSrc(c)} (layer 3). The page only scales it while painting and zeroes it on erase (ch0 ≤ 0.1), letter load or clear.`;
+    return { what: `State channel ${c} '${chName(c)}' (${GRP_LBL[g]}) of ${where}, as read by the 3×3 perception.` + (g === 'bits' ? ` bit${c - BIT0} = ${featTxt(c - BIT0)}.` : ''),
+      from, does: (rw.length ? `Read at this tap by ${rd.length} layer-1 unit${rd.length === 1 ? '' : 's'}: ` + rt.map(([h, w]) => `${sgn(w)} → ${l1n(h)}`).join(', ') + more(rw.length, 3) + '.' : 'No W1 weight reads this channel at this tap, so it does not affect the step.') + ` ${CH_TEXT[g]}` }; }
+  if (id < NN_(0)) { const c = id - ND(1) + 1;
+    return { what: `Layer-3 output Δ for ${chW(c)}: the network's proposed change of that channel at ${here} (no activation).`,
+      from: `Δ = ${deltaSrc(c)} (W3 · layer-2 outputs), then + page noise N(0, 0.02) and × gate.`,
+      does: `The gated Δ is added to the old ${chName(c)} (residual) to give the new value, which is written back into ${here} on the grid.` }; }
+  const c = id - NN_(0);
+  return { what: `New value of ${chW(c)} for ${here} after this step.`,
+    from: c ? `old ${chName(c)} (residual, from the patch centre) + gated Δ ${chName(c)} (layer 3 × gate).` : `Copied unchanged from the old ch0 (split [1, ${C - 1}]); only the page writes ink.`,
+    does: `Written back into ${here} on the grid (write-back arc). Next step it is read through W1 by ${readersOf(c)}.` };
+}
+const exHTML = ex => ex ? `<div class="w3"><div><i>What is this:</i> ${ex.what}</div><div><i>Where does it come from:</i> ${ex.from}</div><div><i>What does it do:</i> ${ex.does}</div></div>` : '';
+let headEx = '';
+const rows = (arr, cols) => '<table>' + arr.map(r => '<tr>' + r.map((v, i) => `<td class="${i >= cols ? 'n' : ''}">${v}</td>`).join('') + '</tr>').join('') + '</table>';
+const head = (title, g) => `<span class="x" id="infoX">×</span><div style="color:rgb(${(ACC[g] || INK).map(v => v * 255 | 0)})">${title}</div><div class="k">${g || ''}</div>` + headEx;
+let pinned = null, lastInfo = 0;
+function infoHTML(o) {
+  headEx = exHTML(explain(o));
+  const T = ca.trace, at = `cell (${T.x}, ${T.y}), step ${T.t}`;
+  if (o.kind === 'cell') { const s = displayBuf(), b = (o.y * D + o.x) * C, sc = [];
+    for (let L = 0; L < 26; L++) sc.push([LETTERS[L], s[b + LET0 + L]]); sc.sort((p, q) => q[1] - p[1]);
+    return head(`grid cell (${o.x}, ${o.y})`, 'image') + `<div>${cellWords(s, o.x, o.y)}</div>` +
+      rows([['ink ch0', fmt(s[b])], ['U D L R', [1, 2, 3, 4].map(c => fmt(s[b + c])).join(' ')], ['LR UR', fmt(s[b + 5]) + ' ' + fmt(s[b + 6])], ['age', fmt(s[b + 7])],
+        ['bits ≥ 8', (() => { const on = []; for (let k = 0; k < 40; k++) if (s[b + BIT0 + k] >= 8) on.push(k); return on.join(' ') || '–'; })()],
+        ['top scores', sc.slice(0, 3).map(([l, v]) => l + ' ' + fmt(v)).join(' · ')]], 1) + `<div class="k">click with the focus tool to follow this cell</div>`; }
+  if (o.kind === 'conn') { const cn = conns[o.i];
+    if (cn.k === K_W1) { const u = A.L1[cn.b], x = T.patch[cn.tap * C + cn.ch];
+      return head(`W1[ky=${(cn.tap / 3) | 0}, kx=${cn.tap % 3}, ch${cn.ch}, unit ${cn.b}] = ${fmt(cn.w)}`, u.g) +
+        rows([['reads', `${chName(cn.ch)} of the ${['upper-left', 'upper', 'upper-right', 'left', 'own', 'right', 'lower-left', 'lower', 'lower-right'][cn.tap]} cell`],
+          ['into', `L1#${cn.b} ${unitName(1, u)}`], ['x now', fmt(x)], ['x·w', fmt(x * cn.w)]], 1) + `<div class="k">${at}</div>`; }
+    if (cn.k === K_W2) return head(`W2[${cn.a} → ${cn.b}] = ${fmt(cn.w)}`, A.L2[cn.b].g) + rows([['from', 'L1#' + cn.a + ' ' + unitName(1, A.L1[cn.a])],
+      ['into', 'L2#' + cn.b + ' ' + unitName(2, A.L2[cn.b])], ['relu(h1) now', fmt(T.h1[cn.a])], ['h1·w', fmt(T.h1[cn.a] * cn.w)]], 1);
+    if (cn.k === K_W3) return head(`W3[${cn.a} → ch${cn.b}] = ${fmt(cn.w)}`, A.L2[cn.a].g) + rows([['from', 'L2#' + cn.a + ' ' + unitName(2, A.L2[cn.a])],
+      ['writes', `Δ ch${cn.b} ${chName(cn.b)}`], ['relu(h2) now', fmt(T.h2[cn.a])], ['h2·w', fmt(T.h2[cn.a] * cn.w)]], 1);
+    if (cn.k === K_RES || cn.k === K_CH0) return head(`residual ch${cn.ch} ${chName(cn.ch)}`, chGroup(cn.ch)) + `<div>${cn.ch ? 'old value carried to the new state (new = old + gated Δ)' : 'ch0 is copied unchanged: split sizes [1, ' + (C - 1) + ']'}</div>` + rows([['old', fmt(T.old[cn.ch])]], 1);
+    if (cn.k === K_DNEW) return head(`gated Δ ch${cn.ch} ${chName(cn.ch)}`, chGroup(cn.ch)) + rows([['Δ', fmt(T.upd[cn.ch - 1])], ['noise', fmt(T.noise[cn.ch - 1])], ['× gate', T.gate], ['= ', fmt(T.gated[cn.ch - 1])]], 1);
+    if (cn.k === K_GATEIN) return head('alive test', 'image') + `<div>ch0 of the cell itself (pre-step) &gt; ${fmt(M.aliveThr)}; no neighbourhood max-pool</div>` + rows([['ch0', fmt(T.old[0])]], 1);
+    return null; }
+  const id = o.id, u = unitOf(id);
+  if (u) { const [layer, idx, un] = u, pre = layer === 1 ? T.h1pre[idx] : T.h2pre[idx];
+    if (un.g === 'unused') return head(`L${layer}#${idx} unused`, 'unused') + `<div>${G_TEXT.unused}</div>`;
+    const terms = layer === 1 ? un.ins.map(e => [chName(e.c) + TAP_ARROW[e.tap], e.w]) : un.ins.map(e => ['L1#' + e.i, e.w]);
+    const contrib = layer === 1 ? un.ins.map(e => [`${chName(e.c)}${TAP_ARROW[e.tap]}`, e.w, T.patch[e.tap * C + e.c]]) : un.ins.map(e => [`L1#${e.i} ${unitName(1, A.L1[e.i])}`, e.w, T.h1[e.i]]);
+    contrib.sort((p, q) => Math.abs(q[1] * q[2]) - Math.abs(p[1] * p[2]));
+    const outs = layer === 1 ? un.outs.map(e => [`L2#${e.j} ${unitName(2, A.L2[e.j])}`, fmt(e.w)]) : un.outs.map(e => [`Δ ch${e.c} ${chName(e.c)}`, fmt(e.w)]);
+    const extra = un.g === 'bitsrc' ? `<div>bit${un.ch - BIT0}: ${featTxt(un.ch - BIT0)}</div>` : un.g === 'letterscore' ? '<div>W[L,k] = (log(1−p) − log p)/10, p = counted frequency of bit k in letter L (scaled naive-Bayes log-likelihood)</div>' : '';
+    return head(`L${layer}#${idx} · ${unitName(layer, un)}`, un.g) + `<div class="f">${formula(terms, un.b, 'relu')}</div>${extra}` + (layer === 1 ? kernelHTML(un, T) : barsHTML(un, T, layer)) +
+      rows([['pre-activation', fmt(pre)], ['after ReLU', fmt(Math.max(0, pre))]], 1) + `<div class="k">${at}</div>` +
+      `<div class="k" style="margin-top:6px">incoming · ${un.ins.length} non-zero (top by |w·x|)</div>` +
+      rows([['input', 'w', 'x', 'w·x'], ...contrib.slice(0, 8).map(([n, w, x]) => [n, fmt(w), fmt(x), fmt(w * x)])], 1) +
+      `<div class="k" style="margin-top:6px">outgoing · ${outs.length} non-zero</div>` + rows(outs.slice(0, 8), 1) +
+      `<div class="k" style="margin-top:6px">${G_TEXT[un.g] || ''}</div>`; }
+  if (id === GATE) return head('gate', 'image') + rows([['ch0 (pre-step)', fmt(T.old[0])], ['alive: ch0 > ' + M.aliveThr, T.alive], ['fire: rand ≤ ' + ca.fireRate, T.fire], ['gate = fire ∧ alive', T.gate]], 1) +
+    '<div class="k">Δ + noise is multiplied by the gate; dead cells keep their state exactly.</div>';
+  const isIn = id < C, isD = id >= ND(1) && id < NN_(0), c = isIn ? id : isD ? id - ND(1) + 1 : id - NN_(0), g = chGroup(c);
+  const writers = A.L2.filter(v => v.outs.some(e => e.c === c)), readers = A.L1.filter(v => v.ins.some(e => e.c === c));
+  const meaning = g === 'bits' ? `${CH_TEXT.bits}<br>bit${c - BIT0}: ${featTxt(c - BIT0)}` : CH_TEXT[g];
+  let body = '';
+  if (isIn) { const v = tap => T.inGrid[tap] ? fmt(T.patch[tap * C + c]) : '0 pad';
+    body = `<div class="k">3×3 patch (row above first), ${at}</div>` + rows([[v(0), v(1), v(2)], [v(3), v(4), v(5)], [v(6), v(7), v(8)]], 0) +
+      `<div class="k" style="margin-top:6px">read by ${readers.length} L1 units (${S.w1.filter((w, k) => S.ch1[k] === c).length} weights)</div>` +
+      rows(readers.slice(0, 8).map(r => [`L1#${r.h} ${unitName(1, r)}`, r.ins.filter(e => e.c === c).map(e => TAP_ARROW[e.tap] + fmt(e.w)).join(' ')]), 1); }
+  else if (isD) body = `<div class="f">${formula(A.L2.flatMap(v => v.outs.filter(e => e.c === c).map(e => ['L2#' + v.j, e.w])), M.b3[c - 1], 'Δ = ')}</div>` +
+    rows([['Δ', fmt(T.upd[c - 1])], ['noise', fmt(T.noise[c - 1])], ['gate', T.gate], ['gated Δ', fmt(T.gated[c - 1])]], 1) + `<div class="k">${at}</div>`;
+  else body = rows([['old', fmt(T.old[c])], ['gated Δ', c ? fmt(T.gated[c - 1]) : 'none (frozen)'], ['new', fmt(T.nw[c])]], 1) + `<div class="k">${at}</div>`;
+  return head(`${isIn ? '' : isD ? 'Δ ' : 'new '}ch${c} · ${chName(c)}`, g) + `<div>${meaning}</div>` + body +
+    (c ? `<div class="k" style="margin-top:6px">written by ${writers.length} L2 units via W3: ${writers.map(v => unitName(2, v) + ' ' + sgn(v.outs[0].w)).slice(0, 6).join(', ')}</div>` : '<div class="k" style="margin-top:6px">never written by the network</div>') +
+    `<div style="margin-top:8px"><button id="infoView">show ch${c} on the grid</button></div>`;
+}
+// diverging colour for a weight: sign → hue, |w| / range → saturation
+const wCol = (w, m) => { const t = Math.min(1, Math.abs(w) / m), c = w > 0 ? POS_W : NEG_W; return `rgb(${[0, 1, 2].map(k => Math.round(255 * (BG[k] + (c[k] - BG[k]) * (0.25 + 0.75 * t)))).join(',')})`; };
+function kernelHTML(un, T) {       // every non-zero 3×3 slice of this unit's kernel, with the patch, the products and their sum
+  const chans = [...new Set(un.ins.map(e => e.c))], m = Math.max(...un.ins.map(e => Math.abs(e.w))); let sum = 0, html = '';
+  for (const c of chans) {
+    const wt = tap => (un.ins.find(e => e.c === c && e.tap === tap) || { w: 0 }).w, x = tap => T.inGrid[tap] ? T.patch[tap * C + c] : 0;
+    const tbl = (cap, f, cls) => `<table class="kern"><caption>${cap}</caption>` + [0, 1, 2].map(r => '<tr>' + [0, 1, 2].map(q => f(r * 3 + q)).join('') + '</tr>').join('') + '</table>';
+    html += `<div class="k" style="margin-top:6px">W1[:, :, ch${c} ${chName(c)}, unit ${un.h}] 3×3</div>` +
+      tbl('weights', t => wt(t) ? `<td style="background:${wCol(wt(t), m)};color:#0c0d0f">${fmt(wt(t))}</td>` : '<td class="z">0</td>') +
+      tbl('patch x', t => `<td>${T.inGrid[t] ? fmt(x(t)) : 'pad'}</td>`) +
+      tbl('w·x', t => { const v = wt(t) * x(t); sum += v; return wt(t) ? `<td>${fmt(v)}</td>` : '<td class="z">·</td>'; });
+  }
+  return html + `<div class="f">Σ w·x ${fmt(sum)} + b ${fmt(un.b)} = ${fmt(sum + un.b)} (pre-activation) → relu = ${fmt(Math.max(0, sum + un.b))}</div>` +
+    `<div class="k">colour: <span class="sw" style="background:${wCol(-m, m)}"></span>−${fmt(m)} … <span class="sw" style="background:${wCol(m, m)}"></span>+${fmt(m)}; empty cells are taps whose weight is exactly 0</div>`;
+}
+function barsHTML(un, T, layer) {  // incoming weight × activation = contribution, as bars, summing to the pre-activation
+  const ins = un.ins.map(e => [`L1#${e.i} ${unitName(1, A.L1[e.i])}`, e.w, T.h1[e.i]]).filter(r => r[2] !== 0), tot = ins.reduce((a, r) => a + r[1] * r[2], 0);
+  const m = Math.max(1e-9, ...ins.map(r => Math.abs(r[1] * r[2]))); ins.sort((p, q) => Math.abs(q[1] * q[2]) - Math.abs(p[1] * p[2]));
+  return `<div class="k" style="margin-top:6px">contributions w·x of the ${ins.length} active inputs (of ${un.ins.length} non-zero)</div><table>` +
+    ins.slice(0, 12).map(([n, w, x]) => `<tr><td>${n}</td><td class="n">${fmt(w)}×${fmt(x)}</td><td><span class="bar" style="width:${Math.round(70 * Math.abs(w * x) / m)}px;background:${w * x > 0 ? 'var(--pos)' : 'var(--neg)'}"></span> ${fmt(w * x)}</td></tr>`).join('') +
+    `</table><div class="f">Σ ${fmt(tot)} + b ${fmt(un.b)} = ${fmt(tot + un.b)} (pre-activation)</div>`;
+}
+function showInfo(o) {
+  const h = o && infoHTML(o), body = $('infoBody'), wasEmpty = !body.innerHTML;
+  if (!h) { body.innerHTML = ''; return; }
+  const i = headEx ? h.indexOf(headEx) : -1, cur = o.kind === 'cell' ? (() => { const b = (o.y * D + o.x) * C, s = displayBuf(); return `ink ch0 = ${fmt(s[b])} · age ${fmt(s[b + 7])}`; })() : hovVal(o);
+  body.innerHTML = i < 0 ? h : h.slice(0, i + headEx.length) + (cur ? `<div class="cur">now: ${cur}</div>` : '') + `<div class="more">${h.slice(i + headEx.length)}</div>`;
+  if (wasEmpty) setInfoSize('half');
+  $('infoX').onclick = () => { pinned = null; stickySel = null; refreshIso(); $('infoBody').innerHTML = ''; };
+  const b = $('infoView'); if (b) b.onclick = () => setView(o.id < C ? o.id : o.id < NN_(0) ? o.id - ND(1) + 1 : o.id - NN_(0));
+}
+function showGroupInfo(gi) {
+  pinned = null; headEx = '';
+  if (gi.kind === 'chgroup') $('infoBody').innerHTML = head(gi.txt + ` · ch ${gi.lo}..${gi.hi}`, gi.gid) + `<div>${CH_TEXT[gi.gid]}</div>`;
+  else $('infoBody').innerHTML = head(`layer ${gi.layer} · ${gi.g} · ${gi.n} units`, gi.g) + `<div>${G_TEXT[gi.g] || ''}</div>`;
+  $('infoX').onclick = () => { stickySel = null; refreshIso(); $('infoBody').innerHTML = ''; };
+}
+function refreshInfo(now) { if (pinned && now - lastInfo > 200) { lastInfo = now; showInfo(pinned); } }
+const tip = $('tip');
+function backLabelAt(ev) {      // the layer headers live under the canvas: hit-test their rects ourselves
+  for (const L of labels) { if (L.cls !== 'layer' || !L.obj.visible) continue; const r = L.el.getBoundingClientRect();
+    if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) return L; }
+  return null;
+}
+function hoverAt(ev) {
+  const o = pick(ev); let txt = '';
+  const bl = o ? null : backLabelAt(ev); cvs.style.cursor = bl && bl.onClick ? 'zoom-in' : '';
+  if (bl) { hovFeed(ev, 'lbl:' + labels.indexOf(bl), () => hovLabelHTML(bl, bl.onClick), bl.el); const hs = bl.onClick?.ids || null; if (hs !== hoverSel) { hoverSel = hs; refreshIso(); } return; }
+  if (!o) { const a = aggAt(ev); if (a) txt = aggText(a); }
+  if (o?.kind === 'cell') txt = `(${o.x}, ${o.y}) · ${cellWords(displayBuf(), o.x, o.y)}`;
+  else if (o?.kind === 'node') { const T = ca.trace, u = unitOf(o.id); txt = nodeName(o.id);
+    if (u) txt += ' = ' + fmt(u[0] === 1 ? T.h1[u[1]] : T.h2[u[1]]);
+    else if (o.id < C) txt += o.tap !== undefined ? ` ${TAP_ARROW[o.tap] || 'own'} = ${T.inGrid[o.tap] ? fmt(T.patch[o.tap * C + o.id]) : '0 (pad)'}` : '';
+    else if (o.id === GATE) txt += ' × ' + T.gate; }
+  else if (o?.kind === 'conn') { const cn = conns[o.i]; txt = (['', 'W1', 'W2', 'W3'][cn.k] || 'path') + (cn.w !== 1 || cn.k <= K_W3 ? ' w = ' + fmt(cn.w) : '') + ' · ' + nodeName(cn.src) + ' → ' + nodeName(cn.dst); }
+  tip.style.display = 'none';
+  if (o?.kind === 'cell') hovHide();
+  else if (o || txt) { const a = o ? null : aggAt(ev); hovFeed(ev, o ? o.kind + ':' + (o.id ?? o.i ?? (o.x + ',' + o.y)) + ':' + (o.tap ?? '') : 'agg', () => o ? hovHTML(o) : hovBox('aggregate strand', 'stands for several real weights between two groups (overview only)', aggText(a))); }
+  else hovHide();
+  const hs = o?.kind === 'node' ? [o.id] : null;
+  if ((hs?.[0]) !== (hoverSel?.[0])) { hoverSel = hs; refreshIso(); }
+  const ik = o ? o.kind + ':' + (o.id ?? o.i ?? (o.x + ',' + o.y)) + ':' + (o.tap ?? '') : null;
+  if (ik !== infoKey) { infoKey = ik; clearTimeout(infoTimer); if (o) infoTimer = setTimeout(() => { if (!pinned) showInfo(o); }, 800); }
+}
+let infoKey = null, infoTimer = 0;
+
+// hover info box: lightweight version of the inspector (rest ~350 ms → name, what it is, current value, where page-made inputs come from)
+const hovEl = $('hov'); let hovKey = null, hovTimer = 0, hovMk = null, hovAnchor = null, hovXY = [0, 0];
+const hovBox = (name, what, val, src) => `<b>${name}</b><div class="d">${what}</div>${val !== undefined && val !== '' ? `<div class="v">${val}</div>` : ''}${src ? `<div class="src">${src}</div>` : ''}`;
+const SRC = {
+  ink: 'input from the PAGE, not the network: written by a letter button (font sample from public/letters.png, blue/255, 28×28 zero-padded into the 56×56 sheet; demo.js reset()), by the pencil (state·(1−a) + [a,0,…]) or eraser (state·(1−a), demo.js drawCanvas), or zeroed by the clear button (the demo\'s bin). Frozen: split [1, 73] copies it unchanged every step.',
+  pad: 'zero padding: this tap lies outside the 56×56 sheet, so it reads 0 (Conv2D padding SAME, not wrap-around).',
+  noise: () => ca.noise ? 'noise from the PAGE: N(0, 0.02) drawn fresh every step and added before the gate (demo.js:439 tf.randomNormal → manual_noise).' : 'noise N(0, 0.02) is normally added by the page every step (demo.js:439); switched off here by the checkbox.',
+  fire: 'fire mask from the PAGE: rand ≤ fire_rate; demo.js:38 feeds firingChance = 1.0, so every live cell fires every step.',
+  bias: b => b ? `bias ${fmt(b)}: a constant from models/model-graph.js, not from any cell.` : ''
+};
+function hovHTML(o) {
+  const T = ca.trace, ex = explain(o);
+  if (o.kind === 'conn' && conns[o.i].src < 0) return '';
+  const val = o.kind === 'cell' ? (() => { const b = (o.y * D + o.x) * C, s = displayBuf(); return `now: ink ch0 = ${fmt(s[b])} · age ${fmt(s[b + 7])}`; })() : 'now: ' + hovVal(o);
+  if (ex) return `<b>${o.kind === 'cell' ? `grid cell (${o.x}, ${o.y})` : o.kind === 'conn' ? (['', 'W1', 'W2', 'W3'][conns[o.i].k] || 'path') + ' · ' + nodeName(conns[o.i].src) + ' → ' + nodeName(conns[o.i].dst) : nodeName(o.id) + (o.tap !== undefined ? ' ' + (TAP_ARROW[o.tap] || '(own)') : '')}</b>` + exHTML(ex) + `<div class="v">${val}</div>`;
+  return hovHTMLold(o);
+}
+function hovVal(o) {
+  const T = ca.trace;
+  if (o.kind === 'conn') { const cn = conns[o.i]; return cn.k <= K_W3 ? 'w = ' + fmt(cn.w) : ''; }
+  const id = o.id, u = unitOf(id);
+  if (u) return `relu = ${fmt(u[0] === 1 ? T.h1[u[1]] : T.h2[u[1]])} at cell (${T.x}, ${T.y})`;
+  if (id === GATE) return `× ${T.gate} (alive ${T.alive}, fire ${T.fire})`;
+  if (id < C) return o.tap === undefined ? '' : T.inGrid[o.tap] ? fmt(T.patch[o.tap * C + id]) : '0 (outside the sheet)';
+  if (id < NN_(0)) { const c = id - ND(1) + 1; return `Δ ${fmt(T.upd[c - 1])} + noise ${fmt(T.noise[c - 1])} → gated ${fmt(T.gated[c - 1])}`; }
+  const c = id - NN_(0); return `${fmt(T.old[c])} → ${fmt(T.nw[c])}`;
+}
+function hovHTMLold(o) {
+  const T = ca.trace;
+  if (o.kind === 'cell') { const s = displayBuf(), b = (o.y * D + o.x) * C;
+    return hovBox(`grid cell (${o.x}, ${o.y})`, cellWords(s, o.x, o.y), `ink ch0 = ${fmt(s[b])} · age ${fmt(s[b + 7])}`, SRC.ink); }
+  if (o.kind === 'conn') { const cn = conns[o.i]; if (cn.src < 0) return '';
+    return hovBox((['', 'W1', 'W2', 'W3'][cn.k] || 'path') + (cn.k <= K_W3 ? ' weight' : ''), `${nodeName(cn.src)} → ${nodeName(cn.dst)}`, cn.k <= K_W3 ? 'w = ' + fmt(cn.w) : '',
+      cn.k === K_CH0 ? 'ch0 is frozen: copied unchanged (split [1, 73]); only the page writes it.' : cn.k <= K_W3 ? 'constant from models/model-graph.js' : ''); }
+  const id = o.id, u = unitOf(id);
+  if (u) { const [layer, idx, un] = u, v = layer === 1 ? T.h1[idx] : T.h2[idx];
+    if (un.g === 'unused') return hovBox(`L${layer}#${idx} unused`, G_TEXT.unused, '= 0');
+    const src = un.g === 'clock' && layer === 1 ? 'reads only this cell\'s own age (ch7). ' + SRC.bias(un.b) : SRC.bias(un.b);
+    return hovBox(`L${layer}#${idx} · ${unitName(layer, un)}`, `${un.g} unit, layer ${layer}`, `relu = ${fmt(v)} at cell (${T.x}, ${T.y})`, src); }
+  if (id === GATE) return hovBox('gate', 'fire ∧ alive: multiplies Δ + noise; 0 keeps the cell exactly as it was', `× ${T.gate} (alive ${T.alive}: ch0 ${fmt(T.old[0])} > 0.1, fire ${T.fire})`, SRC.fire + ' The alive test reads ch0, which only the page writes.');
+  if (id < C) { const c = id, tap = o.tap, inG = tap === undefined || T.inGrid[tap];
+    const val = tap === undefined ? '' : inG ? `${TAP_ARROW[tap] || 'own'} = ${fmt(T.patch[tap * C + c])}` : `${TAP_ARROW[tap]} = 0 (outside the sheet)`;
+    return hovBox(`ch${c} · ${chName(c)}${tap !== undefined ? ' ' + (TAP_ARROW[tap] || '(own)') : ''}`, (c === 0 ? 'ink / alive channel' : chGroup(c) + ' channel') + ' read by the 3×3 perception', val,
+      !inG ? SRC.pad : c === 0 ? SRC.ink : 'state left in this cell by the network\'s previous steps (the page only scales it while painting and zeroes it when erasing to ≤ 0.1 ink, or on letter load / clear).'); }
+  if (id < NN_(0)) { const c = id - ND(1) + 1;
+    return hovBox(`Δ ch${c} · ${chName(c)}`, 'layer-3 update (no activation), then + noise, × gate', `Δ ${fmt(T.upd[c - 1])} + noise ${fmt(T.noise[c - 1])} → ${fmt(T.gated[c - 1])}`, SRC.noise() + ' ' + SRC.bias(M.b3[c - 1])); }
+  const c = id - NN_(0);
+  return hovBox(`new ch${c} · ${chName(c)}`, c ? 'new = old + gated Δ' : 'ch0 copied unchanged', `${fmt(T.old[c])} → ${fmt(T.nw[c])}`, c ? '' : SRC.ink);
+}
+function hovLabelHTML(L, f) {
+  const gi = f?.info;
+  if (gi?.kind === 'chgroup') return hovBox(`${gi.txt} · ch ${gi.lo}..${gi.hi}`, CH_TEXT[gi.gid], '', gi.gid === 'image' ? SRC.ink : '');
+  if (gi?.kind === 'ugroup') return hovBox(`layer ${gi.layer} · ${gi.g}`, G_TEXT[gi.g] || '', `${gi.n} units`);
+  if (L.hovTxt) { const [t, ...r] = L.hovTxt.split(' · ');
+    return hovBox(t, r.join(' · '), '', t.startsWith('perception') ? SRC.pad : t.startsWith('the grid') ? SRC.ink : t.startsWith('layer 3') ? SRC.noise() : t.startsWith('new state') ? 'ch0 frozen: only the page writes it.' : ''); }
+  return hovBox(L.el.textContent, 'click to zoom', '');
+}
+function hovPlace() {
+  const [x, y] = hovXY, w = hovEl.offsetWidth, h = hovEl.offsetHeight, r = hovAnchor?.getBoundingClientRect();
+  let left = x + 16, top = y + 18;
+  if (r) { top = r.bottom + 6; if (top + h > innerHeight - 4) top = r.top - h - 6; left = Math.min(Math.max(4, x - w / 2), innerWidth - w - 4); }
+  else { if (left + w > innerWidth - 4) left = x - w - 16; if (top + h > innerHeight - 4) top = y - h - 18; }
+  hovEl.style.left = Math.max(4, left) + 'px'; hovEl.style.top = Math.max(4, top) + 'px';
+}
+function hovShow() { const h = hovMk && hovMk(); if (!h) return hovHide(); hovEl.innerHTML = h; hovEl.classList.add('on'); hovPlace(); }
+function hovFeed(ev, key, mk, anchor = null) {
+  hovXY = [ev.clientX, ev.clientY]; hovMk = mk; hovAnchor = anchor;
+  if (key !== hovKey) { hovKey = key; hovEl.classList.remove('on'); clearTimeout(hovTimer); hovTimer = setTimeout(hovShow, 800); }
+  else if (hovEl.classList.contains('on')) { hovEl.innerHTML = mk() || ''; hovPlace(); }
+}
+function hovHide() { clearTimeout(hovTimer); hovKey = null; hovMk = null; hovEl.classList.remove('on'); }
+
+// =====================================================================================================
+// §12  input: painting with the demo's brush, focus, UI controls
+// =====================================================================================================
+const brush = document.createElement('canvas'); brush.width = brush.height = D;
+const bctx = brush.getContext('2d', { willReadFrequently: true }), strokeA = new Float32Array(D * D);
+let tool = 'focus', painting = false, lastX = 0, lastY = 0, downXY = null;
+function applyBrush(erase, shift) {        // demo.js drawCanvas: a = red·alpha/255/255 (no alpha factor when Shift with the pencil tool)
+  const d = bctx.getImageData(0, 0, D, D).data;
+  for (let i = 0; i < D * D; i++) { let v = d[i * 4]; if (!shift || tool === 'eraser') v *= d[i * 4 + 3] / 255; strokeA[i] = v / 255; }
+  ca.applyStroke(strokeA, erase);
+  if (!runMode && phase < 9) ca.applyStroke(strokeA, erase, ca.prev);      // keep the displayed pre-step state in sync
+  bctx.clearRect(0, 0, D, D); gridDirty = true; updateVerdict(0);
+}
+function circle(x, y, erase, shift) { bctx.beginPath(); bctx.arc(x, y, 1, 0, 2 * Math.PI); bctx.fillStyle = '#ff0000'; bctx.fill();
+  bctx.lineWidth = 1; bctx.strokeStyle = '#ff0000'; bctx.stroke(); applyBrush(erase, shift); }
+function lineTo(x0, y0, x1, y1, erase, shift) { bctx.beginPath(); bctx.moveTo(x0, y0); bctx.lineTo(x1, y1); bctx.strokeStyle = '#ff0000';
+  bctx.lineWidth = 2; bctx.stroke(); applyBrush(erase, shift); }
+function gridXY(ev) {
+  ndc.set(ev.clientX / innerWidth * 2 - 1, -ev.clientY / innerHeight * 2 + 1); ray.setFromCamera(ndc, camera);
+  if (!ray.ray.intersectPlane(gridPlane, tmpV)) return null;
+  const x = Math.floor((tmpV.x - GL) / G), y = Math.floor((GT - tmpV.y) / G);
+  return x >= -2 && y >= -2 && x < D + 2 && y < D + 2 ? [x, y] : null;
+}
+function setFocus(x, y) {
+  if (sweepOn) { sweepSaved = { x, y }; return; }
+  focus.x = Math.max(0, Math.min(D - 1, x)); focus.y = Math.max(0, Math.min(D - 1, y));
+  ca.retrace(focus.x, focus.y); refocusGeometry(); onTrace();
+}
+const cvs = renderer.domElement;
+cvs.addEventListener('pointerdown', ev => {
+  downXY = [ev.clientX, ev.clientY];
+  const erase = tool === 'eraser' || ev.shiftKey;
+  if ((tool === 'pencil' || tool === 'eraser') && ev.button === 0) { const g = gridXY(ev);
+    if (g && g[0] >= 0 && g[1] >= 0 && g[0] < D && g[1] < D) { painting = true; controls.enabled = false; [lastX, lastY] = g; circle(g[0], g[1], erase, ev.shiftKey); } }
+}, true);
+let hoverT = 0;
+cvs.addEventListener('pointermove', ev => {
+  if (painting) { const g = gridXY(ev); if (g) { const erase = tool === 'eraser' || ev.shiftKey;
+    lineTo(lastX, lastY, g[0], g[1], erase, ev.shiftKey); circle(g[0], g[1], erase, ev.shiftKey); [lastX, lastY] = g; } return; }
+  if (ev.buttons) { tip.style.display = 'none'; hovHide(); return; }
+  const now = performance.now(); if (now - hoverT > 60) { hoverT = now; hoverAt(ev); }
+});
+cvs.addEventListener('pointerleave', () => { tip.style.display = 'none'; hovHide(); clearTimeout(infoTimer); infoKey = null; if (hoverSel) { hoverSel = null; refreshIso(); } });
+addEventListener('pointerup', ev => { hovHide();
+  if (painting) { painting = false; controls.enabled = true; return; }
+  if (!downXY || ev.target !== cvs || Math.hypot(ev.clientX - downXY[0], ev.clientY - downXY[1]) > 4) return;
+  const o = pick(ev);
+  if (o?.kind === 'cell') { if (tool === 'focus') setFocus(o.x, o.y); pinned = o; showInfo(o); frameCell(o.x, o.y); }
+  else if (o) { pinned = o; if (o.kind === 'node') { stickySel = [o.id]; hoverSel = null; refreshIso(); } showInfo(o);
+    if (o.kind === 'node') flyClose(o.id, o.tap !== undefined ? patchCellPos(o.id, o.tap, V()) : undefined); }
+  else { const bl = backLabelAt(ev); if (bl && bl.onClick) { bl.onClick(); return; }
+    if (closeOn) { goFull(); return; }
+    pinned = null; stickySel = null; hoverSel = null; refreshIso(); $('infoBody').innerHTML = '';
+    const a = aggAt(ev); if (a) { $('infoBody').innerHTML = `<div>${aggText(a)}</div><div class="k">At overview each strand stands for this many real non-zero weights; zoom in or select a node to see every single one.</div>`; return; }
+    const r = ray.intersectObjects(regionPlanes, false)[0]; if (r) { if (r.object.userData.k === 'l1') afOpenView(); view_(r.object.userData.k); } }     // empty space inside a layer: zoom to it
+});
+function setTool(t) { tool = t; ['Focus', 'Pencil', 'Eraser'].forEach(n => $('t' + n).classList.toggle('on', t === n.toLowerCase())); }
+$('tFocus').onclick = () => setTool('focus'); $('tPencil').onclick = () => setTool('pencil'); $('tEraser').onclick = () => setTool('eraser');
+for (const [bid, nm, txt, src] of [['tFocus', 'focus tool', 'click a cell to follow it through the network', ''],
+  ['tPencil', 'pencil (brush)', 'paints ink with the demo\'s brush', 'page input: state = state·(1−a) + [a, 0, …] — ch0 gains a, every channel is scaled by (1−a) (demo.js drawCanvas).'],
+  ['tEraser', 'eraser (or Shift-drag)', 'removes ink', 'page input: state = state·(1−a); hidden channels are zeroed where ch0 ≤ 0.1 (demo.js drawCanvas).'],
+  ['tClear', 'clear (the demo\'s bin)', 'clears the sheet', 'page input: the whole state is zeroed (demo.js:151).'],
+  ['noise', 'noise', 'N(0, 0.02) added to Δ every step', 'page input, not the network (demo.js:439).']]) {
+  const el = $(bid); if (!el) continue; el.addEventListener('pointermove', e => hovFeed(e, bid, () => hovBox(nm, txt, '', src), el)); el.addEventListener('pointerleave', hovHide); el.addEventListener('click', hovHide); }
+$('tClear').onclick = () => { ca.clear(); ca.prev.fill(0); afterReset(); };
+function afterReset() { ca.noiseBuf.fill(0); gridDirty = true; if (runMode) { ca.retrace(focus.x, focus.y); onTrace(); } else newCycle(); updateVerdict(0); }
+const uiSamples = new Array(26).fill(0);
+function loadLetter(L, s) { ca.loadSample(sampleGray(L, s)); ca.prev.set(ca.state); afterReset(); }
+LETTERS.split('').forEach((ch, L) => { const b = document.createElement('button'); b.textContent = ch;
+  b.style.color = `rgb(${COLORS[L].join(',')})`; b.title = `load a font sample of ${ch} (click again for the next of 24)`;
+  b.onpointermove = e => hovFeed(e, 'letter' + L, () => hovBox(`letter button ${ch}`, 'loads a font sample into the grid', `next sample ${uiSamples[L] + 1} of 24`, 'writes ch0 from public/letters.png (row = letter, blue/255, 28×28 centred) and zeroes every other channel, like demo.js reset().'), b);
+  b.onpointerleave = hovHide;
+  b.onclick = () => { hovHide(); loadLetter(L, uiSamples[L]); uiSamples[L] = (uiSamples[L] + 1) % 24; }; $('letters').appendChild(b); });
+const vsel = $('view'); vsel.innerHTML = '<option value="-1">colours as the demo (argmax letter, 0.3)</option>' +
+  CH_GROUPS.map(([gid, lo, hi, txt]) => `<optgroup label="${txt}">` + Array.from({ length: hi - lo + 1 }, (_, k) => `<option value="${lo + k}">ch${lo + k} · ${chName(lo + k)}</option>`).join('') + '</optgroup>').join('');
+function setView(v) { view = v; vsel.value = String(v); gridDirty = true; }
+vsel.onchange = () => setView(parseInt(vsel.value));
+$('noise').onchange = e => { ca.noise = e.target.checked; };
+let lastVerdict = 0;
+function updateVerdict(now) {
+  if (now && now - lastVerdict < 250) return; lastVerdict = now;
+  const v = ca.verdict(displayBuf()), el = $('verdict');
+  if (v.nLive < 1) { el.firstChild.textContent = '–'; el.firstChild.style.color = ''; el.lastChild.textContent = 'draw a capital letter'; return; }
+  const ok = v.frac > 0.05; el.firstChild.textContent = ok ? LETTERS[v.best] : '?'; el.firstChild.style.color = ok ? `rgb(${COLORS[v.best].join(',')})` : '';
+  el.lastChild.textContent = ok ? `${Math.round(100 * v.frac)}% of ${v.nLive} live cells agree` : 'cells are still finding their position…';
+}
+$('bPlay').onclick = () => { playing = !playing; $('bPlay').textContent = playing ? '❚❚' : '▶'; if (playing && !runMode && uT >= 1) uT = 0; };
+const pause = () => { playing = false; $('bPlay').textContent = '▶'; };
+$('bPrev').onclick = () => { if (runMode) setRun(false); pause(); if (phase > 0) setPhase(phase - 1, 1); };
+$('bNext').onclick = () => { if (runMode) setRun(false); pause(); if (phase < 9) setPhase(phase + 1, 1); else { newCycle(); setPhase(0, 1); } };
+$('bStep').onclick = () => { if (runMode) setRun(false); pause(); newCycle(); setPhase(9, 1); };
+$('bRun').onclick = () => setRun(!runMode);
+$('bRestart').onclick = () => { if (!runMode) return; loadLetter(0, 0); uiSamples[0] = 1; playing = true; runStopAt = Infinity; updTransport(); };
+$('bRunPP').onclick = () => { if (!runMode) return; playing = !playing; runStopAt = Infinity; $('bPlay').textContent = playing ? '❚❚' : '▶'; updTransport(); };
+window.addEventListener('message', e => { if (e.data === 'ca-pause' && playing) (runMode ? $('bRunPP') : $('bPlay')).click(); });
+const speedEl = $('speed');
+function updSpeed() { speedIdx = +speedEl.value; const [ph, sps] = SPEEDS[speedIdx];
+  $('speedLbl').textContent = runMode ? (sps === Infinity ? 'max (adaptive) requested' : sps + ' steps/s requested') + (achievedTxt ? ' · ' + achievedTxt : '') : ph + ' s / phase'; }
+let achievedTxt = '', winSteps = 0, winAt = 0;
+speedEl.oninput = updSpeed;
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.key === ' ') { e.preventDefault(); (runMode ? $('bRunPP') : $('bPlay')).click(); } else if (e.key === 'ArrowRight') { if (!runMode) $('bNext').click(); } else if (e.key === 'ArrowLeft') { if (!runMode) $('bPrev').click(); }
+  else if ((e.key === 'r' || e.key === 'R') && !e.metaKey && !e.ctrlKey) { if (runMode) $('bRestart').click(); }
+  else if (e.key === 'Escape') { $('mat').style.display = 'none'; goFull(); }
+  else if ('123456'.includes(e.key) && e.key.length === 1) view_(['grid', 'patch', 'l1', 'l2', 'out', 'all'][+e.key - 1]); });
+
+// =====================================================================================================
+// §13  camera flights and the story tours
+// =====================================================================================================
+// cinematic flights: ease-in-out (cubic) over ~1.2 s along a slight arc (a sideways / upward bow that vanishes at both ends: no overshoot)
+const fly = { t: 1, p0: V(), p1: V(), t0: V(), t1: V(), arc: V(), dur: 1.2 };
+let closeOn = false;          // true after a click-zoom onto a node / cell: clicking empty space then returns to the full view
+function flyTo(pos, tgt, dur = 1.2) { closeOn = false; fly.p0.copy(camera.position); fly.t0.copy(controls.target); fly.p1.copy(pos); fly.t1.copy(tgt); fly.dur = dur; fly.t = reduceMotion ? 1 : 0;
+  const d = V().subVectors(pos, camera.position), L = d.length(); fly.arc.crossVectors(d, V().set(0, 1, 0)); if (fly.arc.lengthSq() < 1e-9) fly.arc.set(1, 0, 0);
+  fly.arc.normalize().multiplyScalar(L * 0.08).add(V().set(0, L * 0.05, 0));
+  if (reduceMotion) { camera.position.copy(pos); controls.target.copy(tgt); } }
+function freeRect() {      // the unobstructed screen rect (right of the side panel, above the bar, left of an open inspector)
+  const W = innerWidth, H = innerHeight, l = $('left').getBoundingClientRect(), bar = $('bar').getBoundingClientRect(), info = $('info');
+  const infoW = 0;     // no inspector panel
+  let x0 = (l.right || 0) + 12, x1 = W - 16 - infoW, y0 = 50, y1 = (bar.top || H) - 8; if (x1 - x0 < W * 0.3) { x0 = 0; x1 = W; }
+  return { W, H, x0, x1, y0, y1, cx0: ((l.right || 0) + 12 + W - 16) / 2 };
+}
+function flyClose(id, p = nodePos[id]) {     // very close: ~1 world unit across the free height (node large, its first strands visible)
+  if (!p) return; const R = freeRect(), t = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  const span = id === GATE ? 7.5 : id >= C && id < C + H1 ? 1.5 : 2.2,   // node ≈ 8–12% of the free height, neighbours + first strands in view
+    d = span * R.H / ((R.y1 - R.y0) * t), ppu = R.H / (t * d);
+  const tgt = V().copy(p).setX(p.x + (R.cx0 - (R.x0 + R.x1) / 2) / ppu), dir = V().copy(HOME_DIR).add(V().set(0.22, 0.14, 0)).normalize();
+  flyTo(V().copy(tgt).addScaledVector(dir, d), tgt); closeOn = true;
+}
+function goFull() { afClose(); pinned = null; stickySel = null; hoverSel = null; refreshIso(); $('infoBody').innerHTML = ''; view_('all'); }
+$('fullView').onclick = e => { goFull(); e.currentTarget.blur(); };
+const REGIONS = { left: { x0: GL - 0.4, x1: PX + P74.w / 2 + 0.3 }, hidden: { x0: L1X - LY1.w / 2 - 1.5, x1: L2X + LY2.w / 2 + 0.4 },
+  right: { x0: DX - O74.w / 2 - 0.8, x1: NX + O74.w / 2 + 0.6 }, mid: { x0: GL - 0.4, x1: L1X + LY1.w / 2 } };
+Object.assign(REGIONS, { grid: { x0: GL - 0.4, x1: GL + D * G + 0.4 }, patch: { x0: PX - P74.w / 2 - 1.4, x1: PX + P74.w / 2 + 0.4 },
+  l1: { x0: L1X - LY1.w / 2 - 1.6, x1: L1X + LY1.w / 2 + 0.3 }, l2: { x0: L2X - LY2.w / 2 - 1.4, x1: L2X + LY2.w / 2 + 0.3 }, out: { x0: DX - O74.w / 2 - 0.6, x1: NX + O74.w / 2 + 0.6 } });
+for (const r of Object.values(REGIONS)) { r.y0 = -PANEL_TOP - 1.0; r.y1 = PANEL_TOP + 1.6; }
+// tour framings: fit a region of the pipeline into the unobstructed rect (right of the side panel, above the bar, left of the info panel)
+function frameBox(b) {
+  const W = innerWidth, H = innerHeight, l = $('left').getBoundingClientRect(), bar = $('bar').getBoundingClientRect(), info = $('info');
+  const infoW = 0;     // no inspector panel
+  let x0 = (l.right || 0) + 12, x1 = W - 16 - infoW, y0 = 50, y1 = (bar.top || H) - 8;
+  if (x1 - x0 < W * 0.3) { x0 = 0; x1 = W; }
+  const t = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  const d = Math.max((b.x1 - b.x0) * H / ((x1 - x0) * 0.95), (b.y1 - b.y0) * H / ((y1 - y0) * 0.95)) / t, ppu = H / (t * d);
+  const cx0 = ((l.right || 0) + 12 + W - 16) / 2, want = (x0 + x1) / 2;          // the projection centre (view offset) vs the centre we want
+  const tgt = V().set((b.x0 + b.x1) / 2 + (cx0 - want) / ppu, (b.y0 + b.y1) / 2, 0);
+  flyTo(V().copy(tgt).addScaledVector(HOME_DIR, d), tgt);
+}
+const view_ = k => k === 'all' ? flyTo(HOME.pos, HOME.tgt) : frameBox(REGIONS[k]);
+function openMatrix(which) {   // rows = inputs, cols = outputs, only the non-zero weights coloured, group boundaries ruled
+  const rowsU = which === 2 ? A.L1.filter(u => u.g !== 'unused') : A.L2.filter(u => u.g !== 'unused');
+  const cols = which === 2 ? A.L2.filter(u => u.g !== 'unused').map(u => u.j) : [...Array(C - 1).keys()].map(c => c + 1);
+  const cv = $('matC'), z = which === 2 ? 3 : 6, ctx = cv.getContext('2d'); cv.width = cols.length * z; cv.height = rowsU.length * z;
+  ctx.fillStyle = LIGHT ? '#f6f4ef' : '#0c0d0f'; ctx.fillRect(0, 0, cv.width, cv.height);
+  let m = 0; for (const u of rowsU) for (const o of (which === 2 ? u.outs : u.outs)) m = Math.max(m, Math.abs(o.w));
+  rowsU.forEach((u, r) => { for (const o of u.outs) { const ci = cols.indexOf(which === 2 ? o.j : o.c); if (ci < 0) continue;
+    ctx.fillStyle = wCol(o.w, m); ctx.fillRect(ci * z, r * z, z, z); } });
+  ctx.strokeStyle = LIGHT ? '#c9c4ba' : '#3a3d42'; ctx.lineWidth = 1;
+  rowsU.forEach((u, r) => { if (r && rowsU[r - 1].g !== u.g) { ctx.beginPath(); ctx.moveTo(0, r * z + 0.5); ctx.lineTo(cv.width, r * z + 0.5); ctx.stroke(); } });
+  if (which === 2) cols.forEach((j, ci) => { if (ci && A.L2[cols[ci - 1]].g !== A.L2[j].g) { ctx.beginPath(); ctx.moveTo(ci * z + 0.5, 0); ctx.lineTo(ci * z + 0.5, cv.height); ctx.stroke(); } });
+  $('matT').textContent = which === 2 ? `W2 · ${rowsU.length} used L1 units (rows) × ${cols.length} used L2 units (cols) · ${NNZ[1]} non-zero` : `W3 · ${rowsU.length} used L2 units × ${cols.length} channels (ch1..${C - 1}) · ${NNZ[2]} non-zero`;
+  $('matI').textContent = 'wheel = zoom · hover a cell for its weight · rules = group boundaries · colour: sign, saturation ∝ |w|';
+  let zoom = 1; cv.style.transform = 'scale(1)';
+  cv.onwheel = e => { e.preventDefault(); zoom = Math.max(1, Math.min(8, zoom * (e.deltaY < 0 ? 1.25 : 0.8))); cv.style.transform = `scale(${zoom})`; };
+  cv.onmousemove = e => { const r = cv.getBoundingClientRect(), ci = Math.floor((e.clientX - r.left) / r.width * cols.length), ri = Math.floor((e.clientY - r.top) / r.height * rowsU.length);
+    const u = rowsU[ri]; if (!u) return; const o = u.outs.find(o => (which === 2 ? o.j : o.c) === cols[ci]);
+    $('matI').textContent = which === 2 ? `L1#${u.h} ${unitName(1, u)} → L2#${cols[ci]} ${unitName(2, A.L2[cols[ci]])}: ${o ? fmt(o.w) : '0'}` : `L2#${u.j} ${unitName(2, u)} → Δ ch${cols[ci]} ${chName(cols[ci])}: ${o ? fmt(o.w) : '0'}`; };
+  $('mat').style.display = 'block';
+}
+$('mW2').onclick = () => openMatrix(2); $('mW3').onclick = () => openMatrix(3); $('matX').onclick = () => { $('mat').style.display = 'none'; };
+const regionPlanes = ['grid', 'patch', 'l1', 'l2', 'out'].map(k => { const r = REGIONS[k];
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(r.x1 - r.x0, r.y1 - r.y0), new THREE.MeshBasicMaterial({ visible: false }));
+  m.position.set((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, -0.3); m.userData.k = k; scene.add(m); return m; });
+function frameIds(ids) {      // the bounding box of these nodes and of everything wired straight into / out of them
+  const b = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity }, grow = p => { if (!p) return; b.x0 = Math.min(b.x0, p.x); b.x1 = Math.max(b.x1, p.x); b.y0 = Math.min(b.y0, p.y); b.y1 = Math.max(b.y1, p.y); };
+  for (const id of ids) { grow(nodePos[id]); for (const [m] of inAdj[id]) grow(nodePos[m]); for (const [m] of outAdj[id]) grow(nodePos[m]); }
+  if (!isFinite(b.x0)) return; const pad = 0.7; frameBox({ x0: b.x0 - pad - 0.8, x1: b.x1 + pad, y0: b.y0 - pad, y1: b.y1 + pad + 0.6 });
+}
+function frameCell(x, y) { const p = cellPos(x, y, V()), r = 4 * G; frameBox({ x0: p.x - r, x1: p.x + r, y0: p.y - r, y1: p.y + r }); closeOn = true; }
+$('bHome').onclick = e => { view_('all'); e.target.blur(); };
+function inkNear(x, y) { let best = null, bd = 1e9; const s = ca.state;
+  for (let i = 0; i < D * D; i++) if (s[i * C] > 0.5) { const d = (i % D - x) ** 2 + (((i / D) | 0) - y) ** 2; if (d < bd) { bd = d; best = [i % D, (i / D) | 0]; } } return best || [x, y]; }
+function caption(title, html) { $('tourTxt').innerHTML = `<b>${title}</b><br>${html}`; const tc = $('tourCap'); tc.style.display = 'block';
+  tc.style.bottom = Math.max(12, innerHeight - ($('bar').getBoundingClientRect().top || innerHeight) + 8) + 'px'; }   // docked above the transport bar
+$('tourX').onclick = () => { $('tourCap').style.display = 'none'; };
+const groupIds = (layer, g) => (layer === 1 ? A.L1 : A.L2).filter(u => u.g === g).map(u => layer === 1 ? NL1(u.h) : NL2(u.j));
+function selectIds(ids) { stickySel = ids; hoverSel = null; refreshIso(); }
+const TOURS = [
+  ['stroke → alive', () => {
+    if (runMode) setRun(false); ca.clear(); ca.prev.fill(0); setView(-1);
+    circle(26, 12, false, false); for (let y = 13; y <= 44; y++) { lineTo(26, y - 1, 26, y, false, false); circle(26, y, false, false); }
+    focus.x = 26; focus.y = 28; refocusGeometry(); newCycle(); playing = true; setPhase(0, 0); selectIds([IN(0)]); view_('mid');
+    caption('stroke → alive', `The pencil adds ink to ch0 and scales every channel of a painted cell by 1−a (here a 2-cell-wide stroke, ${ca.trace.nInput} cells). A cell updates when ch0 &gt; 0.1 (fire_rate = 1.0, so every live cell every step); background cells keep an all-zero hidden state. ch0 itself is read by just 4 edge tests (N/S/W/E, ${S.ch1.filter(c => c === 0).length} weights) and by the gate — follow the highlighted path.`); }],
+  ['coordinate waves', () => {
+    if (runMode) setRun(false); loadLetter(19, 0); const [x, y] = inkNear(28, 34); setFocus(x, y);
+    setView(1); selectIds(groupIds(1, 'coord')); view_('all'); speedEl.value = 2; updSpeed(); setRun(true); updSpeed(); runStopAt = 46;
+    caption('coordinate waves', 'Grid view: U (distance+1 from the top of the ink). Each step U ← max(U↑ + 1, U↓ − 1.06, U← − 0.03, U→ − 0.03), computed exactly by the ReLU max-tree (16 L1 → 8 L2 units, highlighted). The front advances one cell per step and only through ink; D, L, R spread the same way. Switch the grid view to D/L/R to see the other three waves.'); }],
+  ['warm-up clock', () => {
+    if (runMode) setRun(false); loadLetter(4, 0); for (let i = 0; i < 7; i++) ca.step(); ca.prev.set(ca.state);
+    const [x, y] = inkNear(28, 28); focus.x = x; focus.y = y; refocusGeometry(); newCycle(); setView(7);
+    selectIds(groupIds(1, 'clock')); view_('hidden'); playing = true; setPhase(2, 0);
+    caption('warm-up clock', `Grid view: age (ch7). young = relu(20 − age) and young1 = relu(19 − age) give age += 1 until 20. While age &lt; 20, mute sends −100 into all 40 bit sources and young sends −10 into all 26 letter scores, so the cell stays black and announces no features. This cell's age is ${fmt(ca.trace.old[7])}.`); }],
+  ['a feature bit ignites', () => {
+    if (runMode) setRun(false); loadLetter(0, 0); let found = null;
+    for (let t = 0; t < 80 && !found; t++) {
+      for (let i = 0; i < D * D && !found; i++) if (ca.state[i * C] > M.aliveThr) { ca.forwardCell(ca.state, i % D, (i / D) | 0);
+        for (const u of A.L2) if (u.g === 'bitsrc' && ca.h2[u.j] > 1) { found = [i % D, (i / D) | 0, u]; break; } }
+      if (!found) ca.step(); }
+    ca.prev.set(ca.state);
+    if (!found) { caption('a feature bit ignites', 'No bit source fired within 80 steps for this sample.'); return; }
+    const [x, y, u] = found, k = u.ch - BIT0; focus.x = x; focus.y = y; refocusGeometry(); newCycle(); setView(u.ch);
+    selectIds([NL2(u.j)]); view_('hidden'); playing = true; setPhase(4, 0); pinned = { kind: 'node', id: NL2(u.j) }; showInfo(pinned);
+    const T = ca.trace, mute = A.L1.find(v => v.name === 'mute'), viol = u.ins.filter(e => A.L1[e.i].g === 'halfplane');
+    caption('a feature bit ignites', `Step ${T.t}: cell (${x}, ${y}) satisfies bit${k} = "${featTxt(k)}": ${viol.filter(e => T.h1[e.i] > 0).length} of its ${viol.length} violation tests are > 0, ` +
+      `mute = relu(20 − age) = ${fmt(T.h1[mute.h])} (age ${fmt(T.old[7])}), so ${unitName(2, u)} = ${fmt(T.h2[u.j])} raises ch${u.ch} (a source cell holds 100–200, ≈100 in thick ink; "on" when ≥ 8). Grid view: ch${u.ch}. ` +
+      'Press "run continuously": the bit\'s max-trees copy 0.975 × max(neighbours) one hop per step until the whole letter carries it.'); }],
+  ['letters vote', () => {
+    if (runMode) setRun(false); loadLetter(10, 0); for (let i = 0; i < 160; i++) ca.step(); ca.prev.set(ca.state);
+    const [x, y] = inkNear(26, 30); focus.x = x; focus.y = y; refocusGeometry(); newCycle(); setView(-1);
+    selectIds([...groupIds(1, 'bitlit'), ...groupIds(2, 'letterscore')]); view_('right'); playing = true; setPhase(4, 0);
+    const T = ca.trace, sc = LETTERS.split('').map((l, L) => [l, T.nw[LET0 + L]]).sort((a, b) => b[1] - a[1]);
+    caption('letters vote', `Each bit becomes off-ness T = relu(1 − bit/8) (bitlit); 26 score units compute relu(b_L + Σ W[L,k]·T_k − 10·young) and write it into the letter channels, after the pass units erase the old scores. This cell's top scores: ${sc.slice(0, 3).map(([l, v]) => l + ' ' + fmt(v)).join(', ')}. All cells carry nearly the same bits, so they nearly all agree: see the verdict.`); }],
+  ['overview', () => { selectIds(null); view_('all'); $('tourCap').style.display = 'none'; }]];
+TOURS.forEach(([nm, f], i) => { const b = document.createElement('button'); b.textContent = (i < 5 ? i + 1 + ' · ' : '') + nm; b.onclick = () => { for (const o of $('tours').children) o.classList.toggle('on', o === b); b.blur(); f(); }; $('tours').appendChild(b); });
+
+// =====================================================================================================
+// §14  main loop
+// =====================================================================================================
+const HOME_DIR = V().set(1.7, 6.8, 47).normalize();
+const BB = { x0: GL - 0.4, x1: NX + O74.w / 2 + 0.4, y0: -PANEL_TOP - 1.7, y1: PANEL_TOP + 2.2 };
+function frameHome() {     // centre the projection on the free rect (right of the side panel, above the transport bar) and fit the pipeline
+  const W = innerWidth, H = innerHeight, l = $('left').getBoundingClientRect(), b = $('bar').getBoundingClientRect();
+  let x0 = (l.right || 0) + 12, x1 = W - 16, y0 = 50, y1 = (b.top || H) - 8;
+  if (x1 - x0 < W * 0.45) x0 = 0; if (y1 - y0 < H * 0.45) y1 = H;
+  camera.setViewOffset(W, H, -((x0 + x1) / 2 - W / 2), -((y0 + y1) / 2 - H / 2), W, H);
+  const t = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  const d = Math.max((BB.x1 - BB.x0) * H / ((x1 - x0) * 0.97), (BB.y1 - BB.y0) * H / ((y1 - y0) * 0.97)) / t;
+  const atHome = camera.position.distanceTo(HOME.pos) < 0.01 && controls.target.distanceTo(HOME.tgt) < 0.01;
+  HOME.tgt.set((BB.x0 + BB.x1) / 2, (BB.y0 + BB.y1) / 2, 0); HOME.pos.copy(HOME.tgt).addScaledVector(HOME_DIR, d);
+  if (atHome) { camera.position.copy(HOME.pos); controls.target.copy(HOME.tgt); }
+}
+function resize() {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h); labelRenderer.setSize(w, h); labelRendererBack.setSize(w, h);
+  camera.aspect = w / h; camera.updateProjectionMatrix(); frameHome();
+  pUni.uScale.value = h * renderer.getPixelRatio() / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)); labelsDirty = true;
+  for (const F of fat) F.mat.resolution.set(w, h); for (const F of aggFat) F.mat.resolution.set(w, h);
+}
+// the collapsible side panel: CSS slides it (300 ms); the free-area framing follows every frame of the slide; the state is remembered
+let refitUntil = 0;
+function setCollapsed(on) { document.documentElement.classList.toggle('collapsed', on); document.body.classList.toggle('collapsed', on); $('tab').textContent = on ? '›' : '‹';
+  $('left').style.transform = on ? 'translateX(calc(-100% - 24px))' : 'none'; $('bar').style.left = on ? '14px' : ''; $('tab').style.left = on ? '18px' : '226px'; $('tab').title = on ? 'show the panel' : 'hide the panel'; try { localStorage.setItem('caviz.v2.panelCollapsed', on ? '1' : '0'); } catch (e) {} refitUntil = performance.now() + 380; }
+$('tab').onclick = e => { setCollapsed(!document.body.classList.contains('collapsed')); e.target.blur(); };
+// both side boxes start minimised (the panel as a slim tab, the inspector as a chip); the choice is remembered
+let stored = {}; try { stored = { panel: localStorage.getItem('caviz.v2.panelCollapsed'), info: localStorage.getItem('caviz.v2.infoMin') }; } catch (e) {}
+setCollapsed(stored.panel !== '0');
+function setInfoMin(on) { $('info').classList.toggle('min', on); $('infoChev').textContent = on ? '▸' : '▾'; try { localStorage.setItem('caviz.v2.infoMin', on ? '1' : '0'); } catch (e) {} }
+function setInfoSize(sz) { const el = $('info'); el.classList.toggle('half', sz === 'half'); el.classList.toggle('full', sz === 'full'); }
+$('infoHead').onclick = e => { e.stopPropagation(); const el = $('info');
+  if (!el.classList.contains('min') && el.classList.contains('full')) { setInfoSize('half'); return; }
+  const open = el.classList.contains('min'); setInfoMin(!open); if (open) setInfoSize('half'); };
+$('info').addEventListener('click', e => { const el = $('info'); if (el.classList.contains('min') || !el.classList.contains('half') || e.target.closest('button, .x, #infoHead')) return; setInfoSize('full'); });
+setInfoSize('half');
+$('bSweep').onclick = () => setSweep(!sweepOn);
+setInfoMin(stored.info !== '0');
+// light / dark theme: CSS variables for the UI, the palette arrays + materials for the scene; remembered in localStorage
+function applyTheme3D() {
+  applyPalette(); relin();
+  for (let i = 0; i < NC; i++) writeLine(i); lineGeo.attributes.aCol.needsUpdate = true; relin(); aggColours(); fatPhase = -1;
+  rimMat.color.setRGB(...RIM, THREE.SRGBColorSpace); gateEdge.material.color.setRGB(...STRUCT, THREE.SRGBColorSpace);
+  ch0Slot.material.color.setRGB(...DIM3, THREE.SRGBColorSpace); kernEdges.material.color.setRGB(...DIM3, THREE.SRGBColorSpace);
+  pUni.uDark.value = LIGHT ? 0 : 1; for (const t of trails) { t.material.blending = LIGHT ? THREE.NormalBlending : THREE.AdditiveBlending; t.material.needsUpdate = true; }
+  for (const F of fat) F.mat.blending = THREE.NormalBlending;
+  $('themeBtn').textContent = LIGHT ? '☾' : '☀'; $('themeBtn').title = LIGHT ? 'switch to dark mode' : 'switch to light mode';
+  kernUnit = -2; updateFlows(); computeColours(); gridDirty = true; colourDirty = true; if (pinned) showInfo(pinned);
+}
+$('themeBtn').onclick = e => { LIGHT = !LIGHT; document.documentElement.classList.toggle('light', LIGHT); try { localStorage.setItem('caviz.v2.theme', LIGHT ? 'light' : 'dark'); } catch (err) {} applyTheme3D(); e.currentTarget.blur(); };
+let labelsDirty = true, frameN = 0, rafId = 0, lastT = 0;
+const camPrev = V(); let fullBtnOn = false;
+addEventListener('resize', resize);
+function frame(now) {
+  rafId = requestAnimationFrame(frame);
+  const dt = Math.min(0.1, (now - (lastT || now)) / 1000); lastT = now;
+  if (fly.t < 1) { fly.t = Math.min(1, fly.t + dt / fly.dur); const e = fly.t < 0.5 ? 4 * fly.t ** 3 : 1 - (-2 * fly.t + 2) ** 3 / 2;   // ease-in-out
+    camera.position.lerpVectors(fly.p0, fly.p1, e).addScaledVector(fly.arc, Math.sin(Math.PI * e)); controls.target.lerpVectors(fly.t0, fly.t1, e); }
+  controls.update();
+  { const dd = camera.position.distanceTo(controls.target), nn = Math.min(0.1, Math.max(0.001, dd * 0.004));      // near plane follows the zoom
+    if (Math.abs(nn - camera.near) > camera.near * 0.08) { camera.near = nn; camera.updateProjectionMatrix(); }
+    const zoomed = closeOn || dd < 0.8 * HOME.pos.distanceTo(HOME.tgt) || controls.target.distanceTo(HOME.tgt) > 2;
+    if (zoomed !== fullBtnOn) { fullBtnOn = zoomed; $('fullView').classList.toggle('on', zoomed); } }
+  if (runMode && playing) {
+    const sps = SPEEDS[speedIdx][1]; let n;
+    if (sps === Infinity) { spf = Math.max(1, spf + (now - lastFrameT < 20 ? 1 : -1)); n = spf; } else { stepAcc += dt * sps; n = Math.floor(stepAcc); stepAcc -= n; }
+    lastFrameT = now;
+    for (let i = 0; i < n && ca.t < runStopAt; i++) ca.step(focus.x, focus.y);
+    winSteps += n; if (now - winAt >= 1000) { const r = winSteps * 1000 / (now - winAt || 1); achievedTxt = (r < 1 ? r.toFixed(2) : r < 10 ? r.toFixed(1) : Math.round(r)) + ' achieved'; winSteps = 0; winAt = now; updSpeed(); }
+    if (ca.t >= runStopAt) { playing = false; $('bPlay').textContent = '▶'; runStopAt = Infinity; updTransport(); }
+    if (n) onTrace(now);
+  } else if (playing && !runMode) {
+    uT += dt / phaseDur();
+    if (uT >= 1) { if (phase < 9) setPhase(phase + 1); else newCycle(); }
+    else if (phase >= 1 && phase <= 8) computeColours();
+    updatePills();
+  }
+  lineUni.uPhase.value = pUni.uPhase.value = phase; pUni.uT.value = playing || runMode ? uT : 0.55;   // paused: particles frozen mid-flight
+  pUni.uTime.value = now / 1000;
+  for (const t of trails) { t.material.uniforms.uT.value = pUni.uT.value; }
+  const wasIso = isoMoving; stepIso(dt);
+  const levMoving = stepLev(dt);
+  if (wasIso || levMoving || fatPhase !== phase || fatRun !== +runMode) { fatColours(); fatPhase = phase; fatRun = +runMode; }
+  sweepTick(dt); afUpdate(dt);
+  { const sel = (hoverSel && hoverSel.length === 1 ? hoverSel : stickySel && stickySel.length === 1 ? stickySel : null), u = sel && unitOf(sel[0]); showKernel(u && u[0] === 1 && camera.position.distanceTo(controls.target) < 0.55 * HOME.pos.distanceTo(HOME.tgt) ? u[1] : -1); }
+  setDetail(!!(hoverSel || stickySel) || camera.position.distanceTo(controls.target) < 0.6 * HOME.pos.distanceTo(HOME.tgt));
+  updateEq(); if (now < refitUntil) { frameHome(); labelsDirty = true; }
+  if (colourDirty) applyColours();
+  if (gridDirty) paintGrid(now);
+  frameN++;
+  renderer.render(scene, camera); labelRenderer.render(scene, camera); labelRendererBack.render(backScene, camera);
+  updateLabels(); camPrev.copy(camera.position); labelsDirty = false;     // after the render: measured rects are what is on screen
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { cancelAnimationFrame(rafId); rafId = 0; } else if (!rafId) { lastT = 0; rafId = requestAnimationFrame(frame); } });
+
+// ---- start: the demo's initial letter (A, sample 0), focus on an ink cell, first step ready ----
+resize(); updSpeed(); setTool('focus');
+loadLetter(0, 0); uiSamples[0] = 1;
+{ const [x, y] = inkNear(28, 30); focus.x = x; focus.y = y; } refocusGeometry(); ca.retrace(focus.x, focus.y); onTrace(); refreshIso(); applyTheme3D(); afUpdate(1);
+$('bPlay').textContent = playing ? '❚❚' : '▶'; updTransport();
+if (!reduceMotion) setRun(true);   // default: run continuously at 5 steps/s (the throttle goes from 0.25 steps/s to the demo's adaptive max)
+frame(performance.now());          // first render right after the model loads; frame() then schedules itself
+</script>
+</body>
+</html>

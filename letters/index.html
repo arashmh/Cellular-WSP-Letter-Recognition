@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read a letter · Cellular Weight-Space Programming</title>
+<meta name="description" content="A swarm of cells reads capital letters: a neural cellular automaton with 2,723 non-zero weights, programmed directly by an AI agent with no training, live in your browser.">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1b1d21; --ink2: #4a4f57; --dim: #6b7079; --faint: #9aa0a8; --rule: #e4e6ea; --soft: #f5f6f8; --card: #fbfbfc;
+    --accent: #0f6e63; --accent-soft: #e3f1ee; --warm: #c2531b; --warm-soft: #fbeee6; --blue: #2b5fae; --red: #b42318;
+    --sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+    --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --col: 760px; --wide: 1080px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: #fff; color: var(--ink); font: 19px/1.66 var(--serif); -webkit-font-smoothing: antialiased; }
+  a { color: var(--accent); text-decoration: underline; text-decoration-color: rgba(15,110,99,.35); text-underline-offset: 2px; }
+  a:hover { text-decoration-color: var(--accent); }
+  .wrap { max-width: var(--col); margin: 0 auto; padding: 0 22px; }
+  .wide { max-width: var(--wide); margin: 0 auto; padding: 0 22px; }
+  #progress { position: fixed; top: 0; left: 0; height: 3px; background: var(--accent); width: 0; z-index: 50; }
+
+  /* ---------- hero ---------- */
+  header.hero { padding: 54px 0 10px; }
+  .kicker { font: 600 12px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); display: flex; align-items: center; gap: 10px; }
+  h1 { font: 800 44px/1.1 var(--sans); letter-spacing: -.022em; margin: 18px 0 22px; }
+  .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 30px; font: 15px/1.5 var(--sans); color: var(--ink2); padding: 16px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .meta .label { display: block; font: 600 11px/1.4 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); margin-bottom: 2px; }
+  .meta a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--rule); }
+  .meta .deg { margin-left: 1px; font-size: 13px; font-weight: 300; color: #8c8c8c; }
+  .meta a.li { border-bottom: 0; color: #0a66c2; margin-left: 10px; display: inline-flex; vertical-align: -3px; opacity: .85; }
+  .meta a.li:hover { opacity: 1; }
+  .meta a.li svg { width: 17px; height: 17px; }
+  .claim { font-size: 21px; line-height: 1.6; font-style: italic; color: #2a2d33; margin: 26px 0 8px; }
+  .links { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 0; font: 500 14px/1 var(--sans); }
+  .links a { text-decoration: none; color: var(--ink); border: 1px solid var(--rule); border-radius: 999px; padding: 9px 15px; background: #fff; }
+  .links a:hover { border-color: var(--accent); color: var(--accent); }
+  .links a.hot { background: #ffa31a; border-color: #ffa31a; color: #1a1a1a; }     /* the interactive parts and the code */
+  .links a.hot:hover { background: #f59400; border-color: #f59400; color: #1a1a1a; }
+  .links a.gh { display: inline-flex; align-items: center; gap: 7px; }
+  .links a.gh svg { width: 14px; height: 14px; flex: none; }
+
+  /* ---------- text ---------- */
+  main p { margin: 0 0 1.05em; }
+  h2 { font: 700 31px/1.2 var(--sans); letter-spacing: -.015em; margin: 2.3em 0 .7em; padding-bottom: 12px; position: relative; }
+  h2::after { content: ""; position: absolute; left: 0; bottom: 0; width: 56px; height: 3px; background: var(--accent); border-radius: 2px; }
+  h2 .num { color: var(--accent); font-weight: 500; margin-right: .25em; }
+  h3 { font: 700 21px/1.3 var(--sans); margin: 1.7em 0 .5em; }
+  .lead { font-weight: 600; font-family: var(--sans); font-size: .93em; }
+  sup.ref, a.ref { font: 500 .72em/1 var(--sans); }
+  a.ref { text-decoration: none; }
+  code, .mono { font: .84em/1.4 var(--mono); background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+  .mathline { font: 16px/1.7 var(--mono); background: var(--soft); border-radius: 8px; padding: 12px 16px; overflow-x: auto; white-space: pre; margin: 0 0 1em; }
+  ul.bul { padding-left: 1.1em; } ul.bul li { margin-bottom: .55em; }
+  blockquote.q { margin: 1.2em 0; padding: 4px 0 4px 18px; border-left: 3px solid var(--accent); font-style: italic; color: var(--ink2); }
+
+  /* details: the math */
+  details.math { margin: -.3em 0 1.3em; border-left: 2px solid var(--accent-soft); padding-left: 14px; }
+  details.math summary { cursor: pointer; font: 600 13px/1.8 var(--sans); color: var(--accent); list-style: none; }
+  details.math summary::-webkit-details-marker { display: none; }
+  details.math summary::before { content: "+ "; }
+  details.math[open] summary::before { content: "− "; }
+  details.math .mbody { font-size: 17px; line-height: 1.6; padding: 6px 0 4px; }
+  details.box { border: 1px solid var(--rule); border-radius: 10px; padding: 0 18px; margin: 0 0 1.2em; background: var(--card); }
+  details.box summary { cursor: pointer; font: 600 15px/1 var(--sans); padding: 16px 0; }
+  details.box[open] summary { border-bottom: 1px solid var(--rule); margin-bottom: 12px; }
+
+  /* ---------- figures ---------- */
+  figure.fig { margin: 2.1em 0 2.3em; position: relative; z-index: 2; background: #fff; }
+  figure.fig figcaption { background: #fff; padding-bottom: 4px; }
+  figure.fig.breakout { width: min(1036px, calc(100vw - 44px)); position: relative; left: 50%; transform: translateX(-50%); }
+  figure.fig figcaption { font: 13px/1.55 var(--sans); color: var(--ink2); margin-top: 12px; }
+  figure.fig figcaption b:first-child { color: var(--ink); }
+  .panel { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 20px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .ptitle { font: 700 16px/1.3 var(--sans); margin: 0 0 4px; }
+  .ptitle.w { color: var(--accent); }
+  .psub { font: 13px/1.45 var(--sans); color: var(--dim); margin-bottom: 12px; }
+  .bignum { font: 800 34px/1 var(--sans); letter-spacing: -.02em; margin-top: 12px; }
+  .bignum small { display: block; font: 500 13px/1.4 var(--sans); color: var(--dim); letter-spacing: 0; margin-top: 4px; }
+  canvas.px { image-rendering: pixelated; width: 100%; display: block; border-radius: 6px; }
+  img.paperfig { width: 100%; display: block; border: 1px solid var(--rule); border-radius: 10px; background: #fff; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font: 12px/1.4 var(--sans); color: var(--ink2); margin-top: 10px; }
+  .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  svg text { font-family: var(--sans); }
+  .chart { width: 100%; display: block; }
+  .tip { position: fixed; pointer-events: none; z-index: 40; background: #fff; border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 6px 22px rgba(0,0,0,.12); padding: 8px 11px; font: 12.5px/1.45 var(--sans); color: var(--ink); max-width: 320px; display: none; }
+  .tip b { font-weight: 700; }
+
+  /* buttons */
+  .btn { font: 500 13px/1 var(--sans); border: 1px solid var(--rule); background: #fff; color: var(--ink); border-radius: 8px; padding: 8px 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .btn:hover { border-color: var(--faint); }
+  .btn.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .btn.yel { background: #fde68a; border-color: #f2c94c; color: #1b1d21; }
+  .btn.yel:hover { background: #fcd34d; border-color: #d9a91a; }
+  .btn.red { background: #fecaca; border-color: #f5a3a3; color: #1b1d21; }
+  .btn.red:hover { background: #fca5a5; border-color: #e07b7b; }
+  .pp { display: inline-grid; text-align: center; } .pp > span { grid-area: 1 / 1; } .pp > span.off { visibility: hidden; }
+  .btn.acc { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
+  .seg button { font: 500 12.5px/1 var(--sans); border: 0; background: #fff; padding: 8px 10px; cursor: pointer; color: var(--ink2); border-right: 1px solid var(--rule); }
+  .seg button:last-child { border-right: 0; }
+  .seg button.on { background: var(--accent); color: #fff; }
+  select.sel, input[type=range] { font: 13px var(--sans); }
+  select.sel { border: 1px solid var(--rule); border-radius: 8px; padding: 6px 8px; background: #fff; }
+
+  /* ---------- live automaton ---------- */
+  #live { width: 90%; margin-left: auto; margin-right: auto; }
+  #live .grid { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 18px; align-items: start; }
+  #live .stagewrap { position: relative; }
+  #live canvas#ca { width: 100%; aspect-ratio: 1; display: block; border-radius: 10px; border: 1px solid var(--rule); background: #fff; touch-action: none; cursor: crosshair; image-rendering: pixelated; }
+  #live canvas#ca.inspect { cursor: help; }
+  #live .hud { position: absolute; left: 12px; top: 12px; font: 600 12px/1.2 var(--mono); background: rgba(255,255,255,.88); border: 1px solid var(--rule); border-radius: 7px; padding: 6px 9px; pointer-events: none; }
+  #live .verdict { position: absolute; right: 12px; top: 12px; text-align: right; background: rgba(255,255,255,.9); border: 1px solid var(--rule); border-radius: 9px; padding: 6px 12px 7px; pointer-events: none; }
+  #live .verdict .L { font: 800 34px/1 var(--sans); }
+  #live .verdict .s { font: 12px/1.2 var(--sans); color: var(--dim); }
+  #live .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+  #live .bar .sp { flex: 1; }
+  #live .pickers { font: 12px/1.4 var(--sans); color: var(--dim); }
+  #live .letters { display: grid; grid-template-columns: repeat(13, 1fr); gap: 4px; margin: 4px 0 10px; }
+  #live .letters canvas, #live .drawings canvas { width: 100%; image-rendering: pixelated; border-radius: 4px; cursor: pointer; border: 1px solid var(--rule); background: #fff; }
+  #live .letters canvas:hover, #live .drawings canvas:hover { border-color: var(--ink); }
+  #live .drawings { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 4px 0 10px; }
+  #live .dwrap { position: relative; }
+  #live .dwrap span { position: absolute; right: 3px; bottom: 2px; font: 700 9px/1 var(--sans); color: var(--dim); pointer-events: none; }
+  #insp { font: 12.5px/1.45 var(--sans); }
+  #insp h4 { font: 700 11px/1.4 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--faint); margin: 12px 0 5px; }
+  #insp h4:first-child { margin-top: 0; }
+  #insp .kv { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  #insp .kv div { background: #fff; border: 1px solid var(--rule); border-radius: 6px; padding: 4px 6px; }
+  #insp .kv b { display: block; font: 600 14px/1.2 var(--mono); }
+  #insp .kv span { font-size: 10.5px; color: var(--dim); }
+  #insp .bits { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+  #insp .bits div { aspect-ratio: 1; border-radius: 3px; border: 1px solid var(--rule); background: #fff; cursor: default; }
+  #insp .scores { display: grid; grid-template-columns: repeat(13, 1fr); gap: 3px; align-items: end; height: 62px; }
+  #insp .scores div { position: relative; background: var(--rule); border-radius: 2px 2px 0 0; min-height: 1px; }
+  #insp .slab { display: grid; grid-template-columns: repeat(13, 1fr); gap: 3px; font: 600 9.5px/1.4 var(--mono); color: var(--dim); text-align: center; }
+  #insp .empty { color: var(--dim); font-style: italic; padding: 30px 6px; text-align: center; }
+  #insp .units { font: 12px/1.4 var(--mono); color: var(--ink2); }
+
+  /* register map */
+  .regmap { display: grid; grid-template-columns: repeat(74, 1fr); gap: 1px; height: 46px; }
+  .regmap div { border-radius: 2px; cursor: default; }
+  .reglegend { display: grid; grid-template-columns: repeat(6, auto); gap: 4px 14px; font: 12.5px/1.4 var(--sans); margin-top: 12px; color: var(--ink2); }
+  .reglegend b { font-family: var(--mono); color: var(--ink); }
+  .reglegend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+  /* 3 part program cards */
+  .cards3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .cards3 .c { border: 1px solid var(--rule); border-radius: 12px; padding: 14px 16px; background: #fff; font: 14px/1.5 var(--sans); color: var(--ink2); }
+  .cards3 .c .n { font: 700 12px/1 var(--mono); color: var(--accent); }
+  .cards3 .c h4 { margin: 6px 0 6px; font: 700 16px/1.3 var(--sans); color: var(--ink); }
+
+  /* tables */
+  table.t { width: 100%; border-collapse: collapse; font: 14px/1.45 var(--sans); margin: 0 0 1.2em; }
+  table.t th { text-align: left; font-weight: 600; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--dim); border-bottom: 2px solid var(--rule); padding: 8px 10px; }
+  table.t td { border-bottom: 1px solid var(--rule); padding: 8px 10px; vertical-align: top; }
+  table.t td.n { font-family: var(--mono); font-size: 13px; white-space: nowrap; }
+  table.t tr.hl td { background: var(--accent-soft); }
+  .tblwrap { overflow-x: auto; }
+
+  /* scorecard */
+  .score { display: grid; grid-template-columns: repeat(14, 1fr); gap: 5px; }
+  .score div { aspect-ratio: 1; border-radius: 6px; display: grid; place-items: center; font: 700 12px/1 var(--sans); color: #fff; cursor: default; }
+  .k-ok { background: #2f8f6b; } .k-fix { background: #d99a2b; } .k-late { background: #c2531b; } .k-bad { background: #a1252a; } .k-ask { background: #2b5fae; }
+
+  /* many letters */
+  #multi .grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
+  #multi .stagewrap { position: relative; }
+  #multi canvas#mca { width: 100%; aspect-ratio: 1; display: block; border-radius: 10px; border: 1px solid var(--rule); background: #fff; touch-action: none; cursor: crosshair; }
+  #multi .hud { position: absolute; left: 12px; bottom: 12px; font: 600 12px/1.2 var(--mono); background: rgba(255,255,255,.88); border: 1px solid var(--rule); border-radius: 7px; padding: 6px 9px; pointer-events: none; }
+  #multi .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+  #multi .bar .sp { flex: 1; }
+  #multi .pickers { font: 12px/1.4 var(--sans); color: var(--dim); }
+  #multi .ptitle { margin-bottom: 8px; display: flex; justify-content: space-between; }
+  #multi .ptitle span { font-weight: 500; color: var(--dim); }
+  #multi .row { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--rule); font: 13px/1.3 var(--sans); }
+  #multi .row b { display: grid; place-items: center; height: 30px; border-radius: 7px; color: #fff; font: 800 17px/1 var(--sans); }
+  #multi .row i { font-style: normal; color: var(--faint); font-size: 12px; }
+  #multi .empty { font: 13px/1.5 var(--sans); color: var(--dim); }
+  #multi .why { margin-top: 14px; font: 12.5px/1.5 var(--sans); color: var(--dim); }
+  #multi .why b { color: var(--ink); }
+  @media (max-width: 900px) { #multi .grid { grid-template-columns: 1fr; } }
+
+  /* reach */
+  #reach .ctl { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font: 14px/1.4 var(--sans); }
+  #reach input[type=range] { flex: 1; min-width: 200px; accent-color: var(--accent); }
+  #reach .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 14px; }
+  #reach .stats div { background: #fff; border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px; font: 12px/1.4 var(--sans); color: var(--dim); }
+  #reach .stats b { display: block; font: 700 22px/1.2 var(--sans); color: var(--ink); }
+
+  /* viz iframe */
+  .vizframe { position: relative; border-radius: 14px; overflow: hidden; border: 1px solid #25272b; background: #0c0d0f; height: 720px; }
+  .vizframe iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .vizframe .cover { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: #d9d6cf; font: 14px/1.5 var(--sans); background: #0c0d0f; cursor: pointer; overflow: hidden; }
+  .vizframe .cover .poster { position: absolute; inset: -24px; background: #0c0d0f url(figures/viz_cover.jpg) center / cover no-repeat; filter: blur(7px) saturate(1.1); opacity: .9; transition: filter .3s, opacity .3s; }
+  .vizframe .cover:hover .poster { filter: blur(4px) saturate(1.15); opacity: 1; }
+  .vizframe .cover .card { position: relative; background: rgba(12,13,15,.72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,.12); border-radius: 18px; padding: 24px 30px 20px; box-shadow: 0 18px 50px rgba(0,0,0,.45); max-width: calc(100% - 40px); }
+  .vizframe .cover b { display: block; font: 700 22px/1.3 var(--sans); color: #fff; margin-bottom: 6px; }
+  .vizframe .cover .btn { margin-top: 14px; background: #39e6b0; border-color: #39e6b0; color: #0c0d0f; font-weight: 700; }
+  .vizframe .cover:hover .btn { background: #5ff0c3; border-color: #5ff0c3; }
+
+  /* conclusion */
+  .concl { display: grid; gap: 12px; margin: 1em 0 1.4em; }
+  .concl div { border: 1px solid var(--rule); border-left: 4px solid var(--accent); border-radius: 10px; padding: 12px 16px; font-size: 17.5px; line-height: 1.55; background: #fff; }
+  .concl b { font-family: var(--sans); font-size: 15.5px; display: block; margin-bottom: 2px; }
+
+  pre.bib { font: 12.5px/1.55 var(--mono); background: var(--soft); border-radius: 10px; padding: 16px 18px; overflow-x: auto; position: relative; }
+  .copy { position: absolute; top: 10px; right: 10px; }
+
+  ol.refs { font: 15px/1.55 var(--serif); padding-left: 1.6em; }
+  ol.refs li { margin-bottom: .55em; }
+  ol.refs li:target { background: var(--accent-soft); border-radius: 4px; }
+  .prompt { font: 13px/1.45 var(--mono); color: #333; }
+  footer { margin: 60px 0 0; padding: 26px 0 50px; border-top: 1px solid var(--rule); font: 13px/1.6 var(--sans); color: var(--dim); }
+
+  /* toc */
+  nav.toc { z-index: 1; position: fixed; top: 110px; left: 28px; width: 200px; font: 13px/1.4 var(--sans); display: none; }
+  nav.toc a { display: block; color: var(--dim); text-decoration: none; padding: 4px 0 4px 12px; border-left: 2px solid var(--rule); }
+  nav.toc a.on { color: var(--accent); border-left-color: var(--accent); font-weight: 600; }
+  nav.toc .h { font: 700 11px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--faint); margin-bottom: 10px; }
+  @media (min-width: 1320px) { nav.toc.show { display: block; } }
+
+  @media (max-width: 900px) {
+    #live .grid { grid-template-columns: 1fr; }
+    .cards3 { grid-template-columns: 1fr; }
+    .vizframe { height: 600px; }
+  }
+  @media (max-width: 680px) {
+    body { font-size: 17.5px; }
+    h1 { font-size: 32px; }
+    h2 { font-size: 25px; }
+    .meta, .two { grid-template-columns: 1fr; }
+    .score { grid-template-columns: repeat(7, 1fr); }
+    #reach .stats { grid-template-columns: 1fr 1fr; }
+    .reglegend { grid-template-columns: 1fr 1fr; }
+    #live .hud { font-size: 10.5px; padding: 4px 6px; left: 8px; top: 8px; }
+    #live .verdict { right: 8px; top: 8px; padding: 4px 8px; }
+    #live .verdict .L { font-size: 24px; }
+    #live .verdict .s { font-size: 10.5px; max-width: 120px; }
+  }
+
+  /* ---------- demo page ---------- */
+  body { font: 16px/1.6 var(--sans); }
+  main { max-width: 1080px; margin: 0 auto; padding: 34px 22px 60px; }
+  nav.top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font: 500 13px/1 var(--sans); margin-bottom: 26px; }
+  nav.top a { color: var(--ink); text-decoration: none; border: 1px solid var(--rule); border-radius: 999px; padding: 8px 13px; display: inline-flex; align-items: center; gap: 7px; }
+  nav.top a:hover { border-color: var(--accent); color: var(--accent); }
+  nav.top a svg { width: 14px; height: 14px; }
+  nav.top .sp { flex: 1; }
+  main > .kicker { font: 600 12px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); display: block; }
+  main > h1 { font: 800 34px/1.15 var(--sans); letter-spacing: -.02em; margin: 12px 0 12px; }
+  p.lead { color: var(--ink2); margin: 0 0 24px; max-width: 80ch; }
+  figure.fig { margin: 0 0 14px; }
+  p.note { font-size: 13px; line-height: 1.55; color: var(--ink2); margin: 10px 0 0; max-width: 90ch; }
+  main > footer { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--dim); }
+  @media (max-width: 680px) { main > h1 { font-size: 27px; } main { padding-top: 22px; } }
+</style>
+<!-- cwsp-meta:start (for search engines and AI assistants; generated) -->
+<link rel="canonical" href="https://cellular-wsp-letter-recognition.onrender.com/letters/">
+<meta name="author" content="Arash Moaddel">
+<meta name="keywords" content="Cellular Weight-Space Programming, weight-space programming, neural cellular automaton, programmed weights, no training, AI agent, Claude Code, interpretability">
+<meta property="og:title" content="Read a letter · Cellular Weight-Space Programming">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Cellular Weight-Space Programming · Letter Recognition">
+<meta property="og:description" content="A swarm of cells reads capital letters: a neural cellular automaton with 2,723 non-zero weights, programmed directly by an AI agent with no training, live in your browser.">
+<meta property="og:url" content="https://cellular-wsp-letter-recognition.onrender.com/letters/">
+<meta property="og:image" content="https://cellular-wsp-letter-recognition.onrender.com/assets/viz_cover.jpg">
+<meta property="og:image:width" content="1036">
+<meta property="og:image:height" content="720">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://cellular-wsp-letter-recognition.onrender.com/assets/viz_cover.jpg">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebApplication",
+   "@id": "https://cellular-wsp-letter-recognition.onrender.com/letters/#app",
+   "name": "Read a letter · Cellular Weight-Space Programming",
+   "description": "A swarm of cells reads capital letters: a neural cellular automaton with 2,723 non-zero weights, programmed directly by an AI agent with no training, live in your browser.",
+   "url": "https://cellular-wsp-letter-recognition.onrender.com/letters/",
+   "applicationCategory": "EducationalApplication",
+   "operatingSystem": "Any (web browser)",
+   "isAccessibleForFree": true,
+   "offers": {
+    "@type": "Offer",
+    "price": 0,
+    "priceCurrency": "EUR"
+   },
+   "author": [
+    {
+     "@id": "https://comp-minds-research.onrender.com/#arash-moaddel"
+    }
+   ],
+   "about": {
+    "@id": "https://comp-minds-research.onrender.com/#cellular-weight-space-programming"
+   },
+   "isPartOf": {
+    "@id": "https://cellular-wsp-letter-recognition.onrender.com/#website"
+   },
+   "subjectOf": {
+    "@type": "ScholarlyArticle",
+    "headline": "Scale-Free Letter Recognition: Every Pixel Is a Tiny Neural Network, No Global View, No Training",
+    "url": "https://comp-minds-research.onrender.com/letters/letters.html"
+   },
+   "softwareHelp": {
+    "@type": "CreativeWork",
+    "url": "https://comp-minds-research.onrender.com/letters/letters.html"
+   }
+  },
+  {
+   "@type": "DefinedTerm",
+   "@id": "https://comp-minds-research.onrender.com/#cellular-weight-space-programming",
+   "name": "Cellular Weight-Space Programming",
+   "description": "Writing the weights of a neural cellular automaton directly in weight space, by an AI agent and with no training, no data and no gradient descent, so that a grid of identical cells, each running the same small network on its own neighbourhood, computes a chosen algorithm. Introduced by Arash Moaddel and colleagues (ibiLAB, 2026).",
+   "url": "https://comp-minds-research.onrender.com/"
+  },
+  {
+   "@type": "Person",
+   "@id": "https://comp-minds-research.onrender.com/#arash-moaddel",
+   "name": "Arash Moaddel",
+   "honorificSuffix": "PhD",
+   "jobTitle": "ML Expert, Systems Designer",
+   "address": {
+    "@type": "PostalAddress",
+    "addressCountry": "DK"
+   },
+   "url": "https://www.linkedin.com/in/arashdelta",
+   "sameAs": [
+    "https://www.linkedin.com/in/arashdelta",
+    "https://github.com/arashmh"
+   ]
+  },
+  {
+   "@type": "WebSite",
+   "@id": "https://cellular-wsp-letter-recognition.onrender.com/#website",
+   "name": "Cellular Weight-Space Programming · Letter Recognition",
+   "url": "https://cellular-wsp-letter-recognition.onrender.com/",
+   "author": [
+    {
+     "@id": "https://comp-minds-research.onrender.com/#arash-moaddel"
+    }
+   ],
+   "about": {
+    "@id": "https://comp-minds-research.onrender.com/#cellular-weight-space-programming"
+   }
+  }
+ ]
+}
+</script>
+<!-- cwsp-meta:end -->
+</head>
+<body>
+<!-- cwsp-noscript:start -->
+<noscript><div style="max-width:720px;margin:40px auto;padding:0 20px;font:15px/1.55 system-ui,sans-serif"><h1 style="font-size:20px">Read a letter · Cellular Weight-Space Programming</h1><p>A swarm of cells reads capital letters: a neural cellular automaton with 2,723 non-zero weights, programmed directly by an AI agent with no training, live in your browser.</p><p>This page is interactive and needs JavaScript. <a href="https://cellular-wsp-letter-recognition.onrender.com/">All demos</a> · <a href="https://comp-minds-research.onrender.com/letters/letters.html">Article</a> · <a href="https://github.com/arashmh/Cellular-WSP-Letter-Recognition">Code</a></p><p>Cellular Weight-Space Programming: Writing the weights of a neural cellular automaton directly in weight space, by an AI agent and with no training, no data and no gradient descent, so that a grid of identical cells, each running the same small network on its own neighbourhood, computes a chosen algorithm. Introduced by Arash Moaddel and colleagues (ibiLAB, 2026).</p><p>By Arash Moaddel.</p></div></noscript>
+<!-- cwsp-noscript:end -->
+<div class="tip" id="tip"></div>
+<main>
+  <nav class="top"><a href="../">← All demos</a><a href="../many-letters/">Many letters at once</a><a href="../viz/" target="_blank" rel="noopener">Inside one cell, in 3D ↗</a><span class="sp"></span><a href="https://github.com/arashmh/Cellular-WSP-Letter-Recognition" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg> Code</a></nav>
+  <div class="kicker">Live demo · 2,723 non-zero weights</div>
+  <h1>Read a letter in your browser</h1>
+  <p class="lead">Each ink pixel is a cell, and every cell sees only its 3 × 3 neighbourhood. No cell can see the whole letter, yet within a second or so they agree on which of the 26 capitals they make up together. Every frame is the network itself, running in plain JavaScript from its 2,723 non-zero weights: work out where you are, tell the whole letter what you see, then vote.</p>
+  <figure class="fig" id="live">
+    <div class="grid">
+      <div>
+        <div class="stagewrap">
+          <canvas id="ca" width="560" height="560"></canvas>
+          <div class="hud" id="hud">step 0</div>
+          <div class="verdict"><div class="L" id="vL">–</div><div class="s" id="vS">loading…</div></div>
+        </div>
+        <div class="bar">
+          <button class="btn acc" id="play">❚❚ Pause</button>
+          <button class="btn" id="step1">+1 step</button>
+          <button class="btn yel" id="reload">↺ Restart</button>
+          <button class="btn red" id="clear">Clear</button>
+          <span class="sp"></span>
+          <div class="seg" id="tool"><button data-t="pen" class="on">✎ Draw</button><button data-t="rub">⌫ Rubber</button><button data-t="insp">⌕ Inspect a cell</button></div>
+        </div>
+        <div class="bar">
+          <label class="pickers">Show
+            <select class="sel" id="view">
+              <option value="letter">the letter each cell answers</option>
+              <option value="U">distance from the top (register U)</option>
+              <option value="L">distance from the left (register L)</option>
+              <option value="LR">ink run to the left (register LR)</option>
+              <option value="AGE">age of the cell (clock)</option>
+              <option value="bit">one feature bit…</option>
+            </select>
+          </label>
+          <select class="sel" id="bitsel" style="display:none"></select>
+          <span class="sp"></span>
+          <label class="pickers">Speed <select class="sel" id="speed"><option value="0.25">¼ step / frame</option><option value="1">1 step / frame</option><option value="3" selected>3 steps / frame</option><option value="10">10 steps / frame</option></select></label>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="pickers">Font letters (click again for another of 24 fonts)</div>
+        <div class="letters" id="letters"></div>
+        <div class="pickers">Hand-drawn examples</div>
+        <div class="drawings" id="drawings"></div>
+        <div id="insp"><div class="empty">Choose <b>⌕ Inspect a cell</b> and click a cell to read its 74 numbers while it runs.</div></div>
+      </div>
+    </div>
+  </figure>
+  <p class="note">A cell shows the colour of the letter whose score is highest, black while no score is above 0.3. For their first 20 steps the cells stay quiet, then patches of different letters appear and merge into one. Pick a font letter (click again for another of the 24 fonts) or a hand-drawn example, or draw your own block capital; draw two letters apart and each is read on its own. <b>Inspect a cell</b> shows its registers: its position, the 40 feature bits it has received and its 26 letter scores. <b>Show</b> paints one register over the whole letter. A little noise is added at every step.</p>
+  <footer>Cellular Weight-Space Programming · Arash Moaddel. The weights were programmed directly in weight space by Claude Fable 5.2 (Anthropic) in Claude Code, with no training.</footer>
+</main>
+<script src="../models/model-data.js"></script>
+<script src="../js/samples-data.js"></script>
+<script src="../js/automaton.js"></script>
+<script src="../js/blog.js"></script>
+</body>
+</html>
